@@ -96,8 +96,8 @@ Before it writes anything, it checks that every What's New that names a version 
 | `--dry-run`                              | off     | Show the plan and write nothing                                                           |
 | `--yes`                                  | off     | Write without asking                                                                      |
 | `--platform ios` or `--platform android` | both    | Ship one store only                                                                       |
-| `--no-play-listing`                      | on      | Leave Play's listing alone (Play makes listing changes live as soon as they're committed) |
-| `--no-screenshots`                       | on      | Leave screenshots alone                                                                   |
+| `--no-play-listing`                      | off     | Leave Play's listing alone (Play makes listing changes live as soon as they're committed) |
+| `--no-screenshots`                       | off     | Leave screenshots alone                                                                   |
 | `--wait-minutes <n>`                     | 45      | How long to wait for App Store Connect to process the build                               |
 
 ## screenshots
