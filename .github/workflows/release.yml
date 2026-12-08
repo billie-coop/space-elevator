@@ -36,8 +36,10 @@ jobs:
     steps:
       - name: Require main
         if: github.ref != 'refs/heads/main'
+        env:
+          REF: ${{ github.ref }}
         run: |
-          echo "::error::Release must run from main (got ${{ github.ref }})"
+          echo "::error::Release must run from main (got $REF)"
           exit 1
 
       - name: Checkout repo

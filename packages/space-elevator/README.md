@@ -14,6 +14,7 @@ It's built on [Effect](https://effect.website). Mac App Store apps aren't suppor
 - `release` stages the next version: creates or reuses the App Store version, attaches the build and writes What's New. On Google Play it sets the release notes on the draft internal release.
 - `ship` does `release`, `push` and `upload` as one plan, waiting for App Store Connect to process the build.
 - `reviews` and `stats` read customer reviews and ratings from both stores.
+- `fetch` checks the credentials and lists what each store has, and `screenshots` counts the live screenshots on each store.
 
 It stops before Submit for Review: that stays a step you take in App Store Connect and Play Console. It doesn't build, sign or upload builds.
 
