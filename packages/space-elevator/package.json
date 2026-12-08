@@ -1,0 +1,59 @@
+{
+  "name": "@billie-coop/space-elevator",
+  "version": "0.1.0",
+  "description": "App Store and Google Play listings kept as files, with a diff before every write and one ship command",
+  "keywords": [
+    "app-store-connect",
+    "cli",
+    "effect",
+    "google-play",
+    "metadata",
+    "screenshots",
+    "store-listing"
+  ],
+  "homepage": "https://github.com/billie-coop/space-elevator#readme",
+  "bugs": {
+    "url": "https://github.com/billie-coop/space-elevator/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/billie-coop/space-elevator.git",
+    "directory": "packages/space-elevator"
+  },
+  "bin": {
+    "space-elevator": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test",
+    "test:watch": "vp test --watch"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,130 @@
+name: Release
+
+# Publishes @billie-coop/space-elevator at the version committed in
+# packages/space-elevator/package.json. Bump it in a PR first, merge to main, then run
+# this workflow by hand: once as a dry run (the default), then with dry-run
+# unticked.
+#
+# Authenticates via npm trusted publishing (OIDC), no NPM_TOKEN. The trusted
+# publisher on npmjs.com for @billie-coop/space-elevator must be: owner
+# billie-coop, repo space-elevator, workflow release.yml, no environment.
+#
+# Not used yet. It moves to the shared workflow in billie-coop/.github once
+# that repo exists, so every Billie Co-op library calls the same copy.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Dry run (npm publish --dry-run, no GitHub release)'
+        required: false
+        type: boolean
+        default: true
+
+env:
+  PACKAGE_DIR: packages/space-elevator
+  PACKAGE_NAME: '@billie-coop/space-elevator'
+
+jobs:
+  release:
+    name: Publish to npm & create GitHub release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Release must run from main (got ${{ github.ref }})"
+          exit 1
+
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install Node and Bun with mise
+        uses: jdx/mise-action@v5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Read version
+        id: version
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          # Prereleases (2.1.0-beta.1) go to 'next'; stable versions to 'latest'
+          if [[ "$VERSION" == *-* ]]; then
+            echo "dist-tag=next" >> $GITHUB_OUTPUT
+          else
+            echo "dist-tag=latest" >> $GITHUB_OUTPUT
+          fi
+          echo "Releasing $PACKAGE_NAME@$VERSION"
+
+      - name: Ensure version is unreleased
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::Tag v$VERSION already exists. Bump $PACKAGE_DIR/package.json first"
+            exit 1
+          fi
+          if npm view "$PACKAGE_NAME@$VERSION" version > /dev/null 2>&1; then
+            echo "::error::$PACKAGE_NAME@$VERSION is already on npm. Bump $PACKAGE_DIR/package.json first"
+            exit 1
+          fi
+
+      - name: Check, type check, test and build
+        run: bun run verify
+
+      # Bun can't publish with trusted publishing yet, so Bun packs and npm 11
+      # (which OIDC requires) publishes the tarball. Set up after the build so
+      # mise's Node handles install/test, and this one handles publish.
+      - name: Setup Node.js for publishing
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      # devDependencies aren't needed on the registry, so drop them. Bun's pack
+      # writes catalog: versions out in dependencies; the grep makes sure no
+      # workspace: or catalog: protocol is left.
+      - name: Strip devDependencies and pack
+        id: pack
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          npm --version
+          npm pkg delete devDependencies
+          mkdir -p "$RUNNER_TEMP/pack"
+          bun pm pack --destination "$RUNNER_TEMP/pack"
+          TARBALL=$(ls "$RUNNER_TEMP"/pack/*.tgz)
+          tar -tzf "$TARBALL"
+          if tar -xOzf "$TARBALL" package/package.json | grep -qE 'workspace:|catalog:'; then
+            echo "::error::workspace: or catalog: protocol still present in the packed package.json"
+            exit 1
+          fi
+          echo "tarball=$TARBALL" >> $GITHUB_OUTPUT
+
+      - name: Publish to npm (dry run)
+        if: ${{ inputs.dry-run }}
+        run: npm publish "${{ steps.pack.outputs.tarball }}" --dry-run --access public --tag "${{ steps.version.outputs.dist-tag }}"
+
+      - name: Publish to npm
+        if: ${{ !inputs.dry-run }}
+        run: npm publish "${{ steps.pack.outputs.tarball }}" --provenance --access public --tag "${{ steps.version.outputs.dist-tag }}"
+
+      - name: Create GitHub release
+        if: ${{ !inputs.dry-run }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          DIST_TAG: ${{ steps.version.outputs.dist-tag }}
+        run: |
+          PRERELEASE=""
+          if [[ "$DIST_TAG" == "next" ]]; then PRERELEASE="--prerelease"; fi
+          gh release create "v$VERSION" --title "v$VERSION" --generate-notes \
+            --target "${{ github.sha }}" $PRERELEASE
