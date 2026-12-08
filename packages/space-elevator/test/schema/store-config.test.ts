@@ -205,9 +205,9 @@ describe('Apple-only workspace', () => {
   it('loads with no stores/android and keeps versionFile', async () => {
     const appDir = await mkdtemp(join(tmpdir(), 'space-elevator-apple-only-'));
     const config: AppleConfig = {
-      bundleId: 'com.example.tides',
+      bundleId: 'com.example.app',
       versionFile: '../core/build.zig.zon',
-      locales: { 'en-US': { name: 'Tides', description: 'Tides' } },
+      locales: { 'en-US': { name: 'Example App', description: 'An example app.' } },
     };
     await Effect.runPromise(writeAppleStoreConfig(appDir, config));
     const ws = await Effect.runPromise(loadStoreWorkspace(appDir));

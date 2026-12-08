@@ -53,7 +53,7 @@ const fakeBackend = (req: HttpRequest): HttpResponse => {
       data: [
         {
           id: 'loc-en',
-          attributes: { locale: 'en-US', description: 'Simple invoices', keywords: 'invoice' },
+          attributes: { locale: 'en-US', description: 'A small example app', keywords: 'example' },
         },
         { id: 'loc-de', attributes: { locale: 'de-DE', description: null } },
       ],
