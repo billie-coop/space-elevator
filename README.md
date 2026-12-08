@@ -4,12 +4,13 @@ App Store and Google Play listings kept as files, with a diff before every write
 
 We use it ourselves, and it works for us. If it's useful to you, use it, or base your own tooling on it.
 
-Usage, credentials and the file layout are in [`packages/space-elevator/README.md`](./packages/space-elevator/README.md), which is also the README on npm.
+Docs: [billie-coop.github.io/space-elevator](https://billie-coop.github.io/space-elevator/). The short version is in [`packages/space-elevator/README.md`](./packages/space-elevator/README.md), which is also the README on npm.
 
 ## Layout
 
 - `packages/space-elevator`: the published `@billie-coop/space-elevator` package.
 - `examples/my-app`: an app folder with example listings for both stores.
+- `apps/website`: the docs site and its TypeDoc API reference, deployed to GitHub Pages.
 
 ## Development
 
@@ -19,6 +20,7 @@ Usage, credentials and the file layout are in [`packages/space-elevator/README.m
 mise install
 bun install
 bun run verify   # lint, format, typecheck, test and build: what CI runs
+bun run dev      # the docs site on localhost:5419
 ```
 
 The tests are offline: no store credentials needed.

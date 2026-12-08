@@ -1,0 +1,28 @@
+{
+  "name": "website",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run api && vp dev",
+    "api": "typedoc",
+    "build": "bun run api && vp build",
+    "preview": "vp preview"
+  },
+  "dependencies": {
+    "marked": "18.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/typography": "0.5.20",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "tailwindcss": "4.3.5",
+    "typedoc": "0.28.20",
+    "typescript": "6.0.3",
+    "vite-plus": "catalog:"
+  }
+}

@@ -6,6 +6,7 @@ App Store and Google Play listings kept as files, published as `@billie-coop/spa
 
 - `packages/space-elevator`: the published package. Source in `src/`, tests in `test/`, the CLI in `src/cli.ts`.
 - `examples/my-app`: example listings for both stores.
+- `apps/website`: the docs site (Vite, React, Tailwind) and its TypeDoc API reference, deployed to GitHub Pages by `docs.yml`. Pages are Markdown in `apps/website/src/docs`; change them with the CLI or the listing schema, and `src/docs.test.ts` fails when a command, flag, field or device folder is missing.
 
 ## Commands
 
@@ -17,7 +18,8 @@ bun run verify      # check, typecheck, test and build: what CI runs
 bun run check       # vp check: Oxlint and Oxfmt (check:fix to fix)
 bun run typecheck   # tsc -b, TypeScript 7 patched by effect-tsgo for Effect diagnostics
 bun run test        # vp test (Vitest, on Node)
-bun run build       # vp pack: dist/index.js, dist/cli.js and types
+bun run build       # vp pack: dist/index.js, dist/cli.js and types; the docs site and API reference
+bun run dev         # the docs site on localhost:5419
 ```
 
 Try the CLI without credentials: `node packages/space-elevator/dist/cli.js doctor examples/my-app`.

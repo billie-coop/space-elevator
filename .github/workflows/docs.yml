@@ -1,0 +1,63 @@
+name: Deploy docs
+
+# Builds the docs site (apps/website) and its TypeDoc API reference, and deploys
+# them to GitHub Pages at https://billie-coop.github.io/space-elevator/.
+#
+# GitHub Pages serves public repos only on the Free plan, so this deploys once
+# the repo is public and Pages is set to "GitHub Actions" in the repo settings.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/website/**'
+      - 'packages/space-elevator/src/**'
+      - 'examples/**'
+      - 'bun.lock'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; let in-progress deploys finish
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy to GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Install Node and Bun with mise
+        uses: jdx/mise-action@v5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build API reference and docs site
+        run: bun run --filter website build
+        env:
+          DOCS_BASE: /space-elevator/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/website/dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

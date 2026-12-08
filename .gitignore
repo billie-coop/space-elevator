@@ -6,3 +6,5 @@ coverage
 *.log
 .env
 .env.*
+# TypeDoc writes the API reference here at build time
+apps/website/public/api

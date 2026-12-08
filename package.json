@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": {
     "packages": [
-      "packages/*"
+      "packages/*",
+      "apps/*"
     ],
     "catalog": {
       "@effect/platform-node": "4.2.1",
@@ -16,7 +17,7 @@
   },
   "scripts": {
     "postinstall": "effect-tsgo patch --typescript",
-    "dev": "bun run --filter @billie-coop/space-elevator dev",
+    "dev": "bun run --filter website dev",
     "check": "vp check",
     "check:fix": "vp check --fix",
     "typecheck": "tsc -b",
@@ -24,7 +25,7 @@
     "build": "bun run --filter '*' build",
     "verify": "vp check && tsc -b && vp test && bun run build",
     "pack:dry-run": "cd packages/space-elevator && bun pm pack --dry-run",
-    "clean": "rm -rf .tsc-out packages/*/dist"
+    "clean": "rm -rf .tsc-out packages/*/dist apps/*/dist apps/website/public/api"
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:",

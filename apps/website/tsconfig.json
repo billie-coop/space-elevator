@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.options.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": ["vite-plus/client"],
+    "rootDir": "../..",
+    "outDir": "../../.tsc-out/apps/website",
+    "noEmit": true,
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "emitDeclarationOnly": false,
+    "plugins": []
+  },
+  "include": ["src", "vite.config.ts"]
+}
