@@ -1,0 +1,32 @@
+# space-elevator
+
+App Store and Google Play listings kept as files, published as `@billie-coop/space-elevator`. This repo follows the [Billie Co-op open-source stack](https://github.com/billie-coop/oss).
+
+## Layout
+
+- `packages/space-elevator`: the published package. Source in `src/`, tests in `test/`, the CLI in `src/cli.ts`.
+- `examples/my-app`: example listings for both stores.
+
+## Commands
+
+mise pins Node and Bun (`mise.toml`); Bun installs and runs scripts.
+
+```bash
+bun install
+bun run verify      # check, typecheck, test and build: what CI runs
+bun run check       # vp check: Oxlint and Oxfmt (check:fix to fix)
+bun run typecheck   # tsc -b, TypeScript 7 patched by effect-tsgo for Effect diagnostics
+bun run test        # vp test (Vitest, on Node)
+bun run build       # vp pack: dist/index.js, dist/cli.js and types
+```
+
+Try the CLI without credentials: `node packages/space-elevator/dist/cli.js doctor examples/my-app`.
+
+## Conventions
+
+- Use Effect's own modules (Schema, Schedule, Duration, Clock, Config) over hand-written versions.
+- Tests are offline: they swap in `HttpClientTest` and use `TestClock` for anything timed. Import from `vite-plus/test`, not `vitest`.
+- `bunfig.toml` pins exact versions and only installs releases at least 14 days old. Effect 4.2 is excepted, with the undici and ws versions it needs.
+- No secrets, real app ids or bundle ids in fixtures; use `com.example.*` and `example.com`.
+- The repo will be public: commits and PRs carry no internal names or links.
+- Releases run from `.github/workflows/release.yml` by hand.

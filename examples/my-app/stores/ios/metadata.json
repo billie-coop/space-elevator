@@ -1,0 +1,16 @@
+{
+  "bundleId": "com.example.myapp",
+  "primaryCategory": "PRODUCTIVITY",
+  "copyright": "2026 Example Co.",
+  "locales": {
+    "en-US": {
+      "name": "My App",
+      "subtitle": "Lists that keep up",
+      "description": "My App keeps your lists in step across your devices.",
+      "keywords": "lists,notes,tasks",
+      "whatsNew": "Version 1.0.0: first release.",
+      "supportUrl": "https://example.com/support",
+      "privacyPolicyUrl": "https://example.com/privacy"
+    }
+  }
+}

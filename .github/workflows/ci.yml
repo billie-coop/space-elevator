@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Verify (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    env:
+      # Overrides the Node version in mise.toml; Bun stays as pinned
+      MISE_NODE_VERSION: ${{ matrix.node }}
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Install Node and Bun with mise
+        uses: jdx/mise-action@v5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint and format (Oxlint, Oxfmt)
+        run: bun run check
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Test
+        run: bun run test
+
+      - name: Build
+        run: bun run build
+
+      - name: CLI smoke test
+        run: |
+          node packages/space-elevator/dist/cli.js --version
+          node packages/space-elevator/dist/cli.js doctor examples/my-app

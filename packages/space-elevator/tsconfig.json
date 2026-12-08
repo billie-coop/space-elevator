@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.options.json",
+  "include": ["src/**/*", "test/**/*", "vite.config.ts", "package.json"],
+  "compilerOptions": {
+    "outDir": "../../.tsc-out/packages/space-elevator"
+  }
+}

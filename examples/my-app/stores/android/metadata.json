@@ -1,0 +1,14 @@
+{
+  "packageName": "com.example.myapp",
+  "defaultLanguage": "en-US",
+  "contactEmail": "support@example.com",
+  "contactWebsite": "https://example.com",
+  "locales": {
+    "en-US": {
+      "title": "My App",
+      "shortDescription": "Lists that keep up across your devices.",
+      "fullDescription": "My App keeps your lists in step across your devices.",
+      "whatsNew": "Version 1.0.0: first release."
+    }
+  }
+}
