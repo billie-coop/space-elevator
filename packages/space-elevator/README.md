@@ -6,6 +6,8 @@ We use it ourselves for our apps, and it works for us. If it's useful to you, us
 
 It's built on [Effect](https://effect.website). Mac App Store apps aren't supported yet.
 
+Docs: [billie-coop.github.io/space-elevator](https://billie-coop.github.io/space-elevator/)
+
 ## What it does
 
 - `pull` writes the live listings into `stores/ios/metadata.json` and `stores/android/metadata.json`.

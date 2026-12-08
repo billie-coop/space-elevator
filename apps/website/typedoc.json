@@ -1,0 +1,24 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "space-elevator API",
+  "entryPoints": ["../../packages/space-elevator/src/index.ts"],
+  "tsconfig": "../../packages/space-elevator/tsconfig.json",
+  "out": "public/api",
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "excludeExternals": true,
+  "gitRevision": "main",
+  "hideGenerator": true,
+  "customCss": "./typedoc.css",
+  "navigationLinks": {
+    "Docs": "../",
+    "GitHub": "https://github.com/billie-coop/space-elevator"
+  },
+  "validation": {
+    "notExported": false,
+    "invalidLink": false
+  },
+  "customJs": "./typedoc.js",
+  "favicon": "./public/favicon.svg"
+}

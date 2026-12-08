@@ -1,0 +1,24 @@
+/* The API reference in the site's colors: Billie co-op neutrals, amber accent. */
+:root {
+  --light-color-background: #fafbfc;
+  --light-color-background-secondary: #f0f2f5;
+  --light-color-background-navbar: #fafbfc;
+  --light-color-accent: #d4d9e1;
+  --light-color-text: #20252d;
+  --light-color-text-aside: #596273;
+  --light-color-link: #b45309;
+  --light-color-active-menu-item: #f0f2f5;
+
+  --dark-color-background: #191d24;
+  --dark-color-background-secondary: #252b34;
+  --dark-color-background-navbar: #191d24;
+  --dark-color-accent: #3b4350;
+  --dark-color-text: #f1f3f5;
+  --dark-color-text-aside: #a6adb8;
+  --dark-color-link: #fcd34d;
+  --dark-color-active-menu-item: #252b34;
+}
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
