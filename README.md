@@ -8,7 +8,7 @@ Docs: [billie-coop.github.io/space-elevator](https://billie-coop.github.io/space
 
 ## Layout
 
-- `packages/space-elevator`: the published `@billie-coop/space-elevator` package.
+- `packages/space-elevator`: the published `@billie-coop/space-elevator` package. `skills/space-elevator` in it is the agent skill that ships with it.
 - `examples/my-app`: an app folder with example listings for both stores.
 - `apps/website`: the docs site and its TypeDoc API reference, deployed to GitHub Pages.
 

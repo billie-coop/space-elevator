@@ -4,7 +4,7 @@ App Store and Google Play listings kept as files, published as `@billie-coop/spa
 
 ## Layout
 
-- `packages/space-elevator`: the published package. Source in `src/`, tests in `test/`, the CLI in `src/cli.ts`.
+- `packages/space-elevator`: the published package. Source in `src/`, tests in `test/`, the CLI in `src/cli.ts`, and the agent skill in `skills/space-elevator/SKILL.md` (keep it in step when commands change).
 - `examples/my-app`: example listings for both stores.
 - `apps/website`: the docs site (Vite, React, Tailwind) and its TypeDoc API reference, deployed to GitHub Pages by `docs.yml`. Pages are Markdown in `apps/website/src/docs`; change them with the CLI or the listing schema, and `src/docs.test.ts` fails when a command, flag, field or device folder is missing.
 
