@@ -17,6 +17,7 @@ export * from './http/HttpClient';
 export * from './http/json';
 export * from './ops/play-reports';
 export * from './ops/pull';
+export * from './ops/review-report';
 export * from './ops/reviews';
 export * from './ops/screenshots-live';
 export * from './schema/load';
