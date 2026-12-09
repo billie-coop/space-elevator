@@ -19,6 +19,7 @@ import {
   showChange,
   trim,
 } from './cli/shared';
+import { appsCommand, replyCommand, reviewsCommand } from './cli/reviews';
 import { DEFAULT_WAIT_MINUTES, PLATFORMS, shipProgram } from './cli/ship';
 import { AscClient } from './clients/AscClient';
 import { PlayClient } from './clients/PlayClient';
@@ -40,13 +41,7 @@ import {
   releaseApple,
   releaseGoogle,
 } from './ops/release';
-import {
-  listAppleReviews,
-  listPlayReviews,
-  type Review,
-  sortNewestFirst,
-  summarize,
-} from './ops/reviews';
+import { listAppleReviews, type Review, sortNewestFirst, summarize } from './ops/reviews';
 import { inspectAppleScreenshots, inspectPlayImages } from './ops/screenshots-live';
 import {
   findEditableVersion,
@@ -183,37 +178,6 @@ const pushProgram = (args: {
       else console.log('\n🤖 Play: nothing changed — no edit opened');
     }
     console.log('\n→ run `space-elevator pull` to confirm the round-trip.');
-  });
-
-const reviewsProgram = (appDir: string): Program =>
-  Effect.gen(function* () {
-    const ws = yield* loadStoreWorkspace(appDir);
-    const apple = hasAppleCreds() && ws.ios?.appId ? yield* listAppleReviews(ws.ios.appId) : [];
-    const google =
-      hasGoogleCreds() && ws.android?.packageName
-        ? yield* listPlayReviews(ws.android.packageName)
-        : [];
-    const all = sortNewestFirst([...apple, ...google]);
-    const s = summarize(all);
-    console.log(
-      `\n${all.length} review(s) · avg ${fixed(s.average, 2)}★ · ` +
-        `5:${s.byStar[5]} 4:${s.byStar[4]} 3:${s.byStar[3]} 2:${s.byStar[2]} 1:${s.byStar[1]} · ` +
-        `⚠️ ${s.unansweredNegative} unanswered ≤2★`,
-    );
-    console.log(
-      `(Apple ${apple.length} · Play ${google.length} — Play API only returns last ~7d w/ text)`,
-    );
-    for (const r of all) {
-      const flag = r.rating > 0 && r.rating <= 2 && !r.hasResponse ? ' 🔴 NEEDS REPLY' : '';
-      const replied = r.hasResponse ? ' ↩︎ replied' : '';
-      console.log(
-        `\n${stars(r.rating)} ${r.store === 'apple' ? '' : '▶'} ${
-          r.createdAt?.slice(0, 10) ?? '—'
-        } · ${r.author ?? 'anon'}${r.territory ? ` (${r.territory})` : ''}${replied}${flag}`,
-      );
-      if (r.title) console.log(`  ${r.title}`);
-      if (r.body) console.log(`  ${trim(r.body, 280)}`);
-    }
   });
 
 const screenshotsProgram = (appDir: string): Program =>
@@ -522,7 +486,9 @@ const cli = Command.make('space-elevator').pipe(
     appDirCommand('fetch', 'Check the credentials and list what each store has', fetchProgram),
     appDirCommand('pull', 'Overwrite stores/*/metadata.json with the live listings', pullProgram),
     writeCommand('push', 'Write the local listings to both stores, after a diff', pushProgram),
-    appDirCommand('reviews', 'Recent reviews from both stores', reviewsProgram),
+    reviewsCommand,
+    replyCommand,
+    appsCommand,
     appDirCommand('screenshots', 'Count the live screenshots on each store', screenshotsProgram),
     writeCommand('upload', 'Upload the screenshots that differ from live', uploadProgram),
     appDirCommand('stats', 'Ratings and review history', statsProgram),

@@ -12,7 +12,9 @@ const read = (path: string): string => readFileSync(new URL(path, import.meta.ur
 
 const commandsPage = read('./docs/commands.md');
 const filesPage = read('./docs/files.md');
-const cliSource = read('../../../packages/space-elevator/src/cli.ts');
+const cliSource = ['cli.ts', 'cli/reviews.ts']
+  .map((file) => read(`../../../packages/space-elevator/src/${file}`))
+  .join('\n');
 
 /** The docs pages name every part of the package a user touches. */
 describe('docs pages', () => {

@@ -17,13 +17,15 @@ Every command but `doctor` needs at least one store's [credentials](#getting-sta
 | [`release`](#commands/release)         | stores      | Stage the next release: version, build and What's New           |
 | [`ship`](#commands/ship)               | stores      | `release`, `push`, wait for the build and `upload`, as one plan |
 | [`screenshots`](#commands/screenshots) | nothing     | Count the live screenshots on each store                        |
-| [`reviews`](#commands/reviews)         | nothing     | Recent reviews from both stores                                 |
+| [`reviews`](#commands/reviews)         | nothing     | Recent reviews from both stores, as text or JSON                |
+| [`reply`](#commands/reply)             | stores      | Reply to a customer review, after showing the reply             |
+| [`apps`](#commands/apps)               | nothing     | List the apps on App Store Connect, with their app ids          |
 | [`stats`](#commands/stats)             | nothing     | Ratings and review history                                      |
 | [`doctor`](#commands/doctor)           | nothing     | Check access to the Play reports bucket                         |
 
 ## Writing safely
 
-The commands that write to a store (`push`, `upload`, `release` and `ship`) show their plan before they write.
+The commands that write to a store (`push`, `upload`, `release`, `ship` and `reply`) show their plan before they write.
 
 | Flag        | What                                     |
 | ----------- | ---------------------------------------- |
@@ -114,7 +116,77 @@ Counts the live screenshots per display type on the App Store, and the images pe
 space-elevator reviews [app-dir]
 ```
 
-Recent reviews from both stores, newest first, with an average and a count of unanswered reviews of two stars or fewer. Google Play's API returns only the last week or so of reviews with text; `stats` reads further back.
+Recent reviews from both stores, newest first, with an average and a count of unanswered reviews of two stars or fewer. Each review shows its id, for `reply`.
+
+Google Play's API returns only the last week or so of reviews with text. `--history-months` also reads Play's monthly report files from the reports bucket, which hold every review, and merges them with the API's. The bucket is `reportsBucket` in `stores/android/metadata.json`, read with the service account or with `gcloud auth application-default login`.
+
+| Flag                   | Default                      | What                                                                |
+| ---------------------- | ---------------------------- | ------------------------------------------------------------------- |
+| `--json`               | off                          | Print the report as JSON, for scripts                               |
+| `--apple-id <id>`      | `appId` in the app's files   | The App Store Connect app id; with it or `--package`, no app folder |
+| `--package <name>`     | `packageName` in the files   | The Google Play package name                                        |
+| `--reports-bucket <b>` | `reportsBucket` in the files | The Google Play reports bucket                                      |
+| `--history-months <n>` | none                         | Also read the newest `n` monthly report files                       |
+| `--limit <n>`          | 50 Apple, 100 Play           | At most this many reviews from each store's API                     |
+
+With `--apple-id` or `--package`, the app folder isn't read, so a script can read every app on an account: list them with `apps`.
+
+`--json` prints one object. Each source (`apple`, `play`, `playHistory`) is `{ "status": "ok", "reviews": [...] }`, `{ "status": "skipped", "reason": "..." }` (no credentials, no id, or report files not asked for) or `{ "status": "failed", "error": { "tag", "message", "status"?, "key"? } }`. A source that fails doesn't stop the others. `reviews` lists them all, newest first, with Play's two sources merged:
+
+```json
+{
+  "apple": { "status": "ok", "reviews": [] },
+  "play": {
+    "status": "failed",
+    "error": { "tag": "StoreApiError", "status": 404, "message": "HTTP 404" }
+  },
+  "playHistory": { "status": "skipped", "reason": "report files not requested" },
+  "reviews": [
+    {
+      "store": "apple",
+      "id": "00000000-0000-0000-0000-000000000000",
+      "rating": 2,
+      "title": "Crashes",
+      "body": "It crashed on launch",
+      "author": "sam",
+      "territory": "USA",
+      "createdAt": "2026-12-01T10:00:00-08:00",
+      "hasResponse": false
+    }
+  ]
+}
+```
+
+In text mode a failed source sets a non-zero exit code; with `--json` the exit code is 0 and the failure is in the JSON.
+
+## reply
+
+```sh
+space-elevator reply [app-dir] --store apple --review <id> --text "Thanks for letting us know…"
+space-elevator reply --store google --package com.example.app --review <id> --file reply.txt
+```
+
+Posts a developer reply to one customer review: the review id comes from `reviews`. Both stores show the reply publicly, under the review. It prints the reply first and asks you to type `push`, like the other commands that write.
+
+| Flag                      | What                                                                     |
+| ------------------------- | ------------------------------------------------------------------------ |
+| `--store <apple\|google>` | The store the review is on                                               |
+| `--review <id>`           | The review id                                                            |
+| `--text <reply>`          | The reply                                                                |
+| `--file <path>`           | A file that holds the reply, in place of `--text`                        |
+| `--package <name>`        | The Google Play package name (default: `packageName` in the app's files) |
+| `--dry-run`               | Show the reply and send nothing                                          |
+| `--yes`                   | Send without asking (for CI and agents)                                  |
+
+An empty reply, and a Google Play reply over its 350-character limit, fail before anything is sent.
+
+## apps
+
+```sh
+space-elevator apps [--json]
+```
+
+Lists every app the App Store Connect key can see: its app id (what `reviews --apple-id` takes), bundle id and name. With `--json`, an array of `{ "appleId", "bundleId", "name" }`.
 
 ## stats
 

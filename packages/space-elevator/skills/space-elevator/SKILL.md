@@ -1,6 +1,6 @@
 ---
 name: space-elevator
-description: App Store Connect and Google Play Console work from the command line with space-elevator, instead of driving a browser. Store listings and metadata (name, subtitle, description, keywords, promotional text, URLs, categories, copyright), screenshots, App Review notes and contact details, demo account, What's New and Play release notes, price, availability, age rating, content rights, creating the next App Store version and attaching the build, staging a release up to Submit for Review, and reading reviews and ratings. Use whenever a task mentions App Store Connect, Play Console, a store listing, store metadata, store screenshots, review notes, What's New, release notes, a new store version or submitting for review, before opening the console in a browser.
+description: App Store Connect and Google Play Console work from the command line with space-elevator, instead of driving a browser. Store listings and metadata (name, subtitle, description, keywords, promotional text, URLs, categories, copyright), screenshots, App Review notes and contact details, demo account, What's New and Play release notes, price, availability, age rating, content rights, creating the next App Store version and attaching the build, staging a release up to Submit for Review, and reading and replying to customer reviews and ratings. Use whenever a task mentions App Store Connect, Play Console, a store listing, store metadata, store screenshots, review notes, What's New, release notes, a new store version, submitting for review, app reviews, ratings or replying to a review, before opening the console in a browser.
 ---
 
 # Store work with space-elevator
@@ -17,16 +17,18 @@ Use the browser only for what's under "What it doesn't cover" below.
 
 ## What it covers
 
-| Task                                                                                                                                                    | How                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Listing text: name, subtitle, description, keywords, promotional text, marketing, support and privacy URLs, Play's short and full description and video | Edit `locales.<locale>` in `metadata.json`, then `push`                                                         |
-| App Review information: notes, contact name, phone and email, demo account                                                                              | `review` in `stores/ios/metadata.json`, then `push`                                                             |
-| App Store categories, copyright, price, availability (territories), age rating, content rights; Play contact details and default language               | The top-level fields in `metadata.json`, then `push`                                                            |
-| Screenshots                                                                                                                                             | Put the images in the screenshot folders, then `upload`. It sends only the sets that differ from what's live    |
-| What's New (App Store) and release notes (Play)                                                                                                         | `whatsNew` per locale, then `release` (or `ship`)                                                               |
-| The next App Store version, with its build attached                                                                                                     | `release`. `ship` does `release`, `push` and `upload` as one plan, and waits for the build to finish processing |
-| What's live now                                                                                                                                         | `pull` (writes it into the files; check `git diff`), `fetch`, `screenshots`                                     |
-| Reviews and ratings                                                                                                                                     | `reviews`, `stats`                                                                                              |
+| Task                                                                                                                                                    | How                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Listing text: name, subtitle, description, keywords, promotional text, marketing, support and privacy URLs, Play's short and full description and video | Edit `locales.<locale>` in `metadata.json`, then `push`                                                                     |
+| App Review information: notes, contact name, phone and email, demo account                                                                              | `review` in `stores/ios/metadata.json`, then `push`                                                                         |
+| App Store categories, copyright, price, availability (territories), age rating, content rights; Play contact details and default language               | The top-level fields in `metadata.json`, then `push`                                                                        |
+| Screenshots                                                                                                                                             | Put the images in the screenshot folders, then `upload`. It sends only the sets that differ from what's live                |
+| What's New (App Store) and release notes (Play)                                                                                                         | `whatsNew` per locale, then `release` (or `ship`)                                                                           |
+| The next App Store version, with its build attached                                                                                                     | `release`. `ship` does `release`, `push` and `upload` as one plan, and waits for the build to finish processing             |
+| What's live now                                                                                                                                         | `pull` (writes it into the files; check `git diff`), `fetch`, `screenshots`                                                 |
+| Reviews and ratings                                                                                                                                     | `reviews` (each review with its id; `--history-months 2` for Play reviews older than a week; `--json` for scripts), `stats` |
+| Replying to a review                                                                                                                                    | `reply --store apple\|google --review <id> --text "…"`, after the person's go (below)                                       |
+| Which apps the account has                                                                                                                              | `apps`                                                                                                                      |
 
 Field lengths are checked when the files load, so an over-long subtitle fails before anything is sent. A field left out of a file is left alone on the store: push never deletes.
 
@@ -38,11 +40,14 @@ Field lengths are checked when the files load, so an over-long subtitle fails be
 4. Write: the same command without `--dry-run`. It asks you to type `push`; `--yes` skips the question once you have the go. `release` doesn't ask, so its dry run is the only check before it writes.
 5. Afterwards, `pull` should leave `git diff` empty for the fields you pushed.
 
+## Replying to reviews
+
+A reply is public, under the review, and can't be taken back from here. Draft it, show the person you work for the exact text and the review it answers, and send it only with their go: `reply --dry-run` first, then `reply --yes`. Google Play takes at most 350 characters. `reply` takes `--file` for longer or multi-line text.
+
 ## What it doesn't cover: the console, in a browser
 
 - The final Submit for Review (or Add for Review) button. space-elevator stops just before it.
 - Messages to App Review: replying to a rejection in App Review's thread, and attaching a screen recording.
-- Replying to customer reviews (until there's a command for it).
 - App Privacy (Apple's privacy labels), and Play's category, Data safety form and content rating questionnaire.
 - In-app purchases and subscriptions, TestFlight, custom product pages and custom store listings, In-App Events, analytics, agreements, tax and banking, and creating a new app record.
 - Mac App Store apps.

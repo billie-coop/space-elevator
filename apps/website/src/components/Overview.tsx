@@ -21,7 +21,7 @@ const FEATURES = [
   },
   {
     command: 'reviews',
-    text: 'Reads customer reviews and ratings from both stores, with stats for the history.',
+    text: 'Reads customer reviews from both stores, as text or JSON, and replies to one after showing you the reply.',
   },
 ];
 

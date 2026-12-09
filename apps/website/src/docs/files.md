@@ -88,15 +88,15 @@ A demo account password in `review` is a secret: keep it out of a public repo.
 }
 ```
 
-| Field                                            | What                                                                  |
-| ------------------------------------------------ | --------------------------------------------------------------------- |
-| `packageName`                                    | Required. The app's package name                                      |
-| `category`                                       | The app's category, as `pull` found it. `push` doesn't write it       |
-| `defaultLanguage`                                | The listing's default language                                        |
-| `contactEmail`, `contactWebsite`, `contactPhone` | Store listing contact details                                         |
-| `reportsBucket`                                  | The `pubsite_prod_<id>` bucket of Play's reports, for `stats`         |
-| `screenshots`                                    | Where each locale's images are, when they aren't in the usual folders |
-| `locales`                                        | Required. The listing per language, below                             |
+| Field                                            | What                                                                                         |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `packageName`                                    | Required. The app's package name                                                             |
+| `category`                                       | The app's category, as `pull` found it. `push` doesn't write it                              |
+| `defaultLanguage`                                | The listing's default language                                                               |
+| `contactEmail`, `contactWebsite`, `contactPhone` | Store listing contact details                                                                |
+| `reportsBucket`                                  | The `pubsite_prod_<id>` bucket of Play's reports, for `stats` and `reviews --history-months` |
+| `screenshots`                                    | Where each locale's images are, when they aren't in the usual folders                        |
+| `locales`                                        | Required. The listing per language, below                                                    |
 
 Each language in `locales`:
 
