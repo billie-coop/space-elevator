@@ -71,6 +71,10 @@ my-app/
 - The version comes from `app.json` (`expo.version`), or from a `build.zig.zon` named by `versionFile` in `stores/ios/metadata.json`. `RELEASE_VERSION` overrides both.
 - An app with only `stores/ios` (or only `stores/android`) skips the other store.
 
+## For coding agents
+
+The package ships an agent skill, [`skills/space-elevator/SKILL.md`](./skills/space-elevator/SKILL.md). It has agents change the listing files and push them, rather than typing into App Store Connect or Play Console, and it lists what still needs the console. Point your agent at it, or copy it to its skills folder: it's in `node_modules/@billie-coop/space-elevator/skills/` once installed.
+
 ## Library
 
 ```ts
