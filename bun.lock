@@ -33,7 +33,7 @@
     },
     "packages/space-elevator": {
       "name": "@billie-coop/space-elevator",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "bin": {
         "space-elevator": "./dist/cli.js",
       },
