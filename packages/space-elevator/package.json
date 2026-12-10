@@ -1,6 +1,6 @@
 {
   "name": "@billie-coop/space-elevator",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "App Store and Google Play listings kept as files, with a diff before every write and one ship command",
   "keywords": [
     "app-store-connect",
