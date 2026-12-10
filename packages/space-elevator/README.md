@@ -15,11 +15,12 @@ Docs: [billie-coop.github.io/space-elevator](https://billie-coop.github.io/space
 - `upload` uploads screenshots from folders, skipping sets that already match.
 - `release` stages the next version: creates or reuses the App Store version, attaches the build and writes What's New. On Google Play it sets the release notes on the draft internal release.
 - `ship` does `release`, `push` and `upload` as one plan, waiting for App Store Connect to process the build.
+- `go-live` releases a version once both stores have approved it, and refuses while either hasn't. It releases the App Store version itself; Google Play has no API for publishing an approved release, so it names the Play Console step and waits until Play shows it published.
 - `reviews` and `stats` read customer reviews and ratings from both stores. `reviews --json` prints them for scripts, including the Play reviews older than its API's last week (`--history-months`).
 - `reply` posts a developer reply to a review on either store, after showing it. `apps` lists the apps on App Store Connect.
 - `fetch` checks the credentials and lists what each store has, and `screenshots` counts the live screenshots on each store.
 
-It stops before Submit for Review: that stays a step you take in App Store Connect and Play Console. It doesn't build, sign or upload builds.
+It stops before Submit for Review: that stays a step you take in App Store Connect and Play Console. After review, `go-live` takes over. It doesn't build, sign or upload builds.
 
 ## Install
 

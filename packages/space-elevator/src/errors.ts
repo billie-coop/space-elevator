@@ -62,3 +62,16 @@ export class BuildWaitTimeout extends Data.TaggedError('BuildWaitTimeout')<{
   readonly minutes: number;
   readonly message: string;
 }> {}
+
+/** A version hasn't passed review on every store go-live was asked to release it on. */
+export class NotReadyToGoLive extends Data.TaggedError('NotReadyToGoLive')<{
+  readonly versionString: string;
+  readonly message: string;
+}> {}
+
+/** Google Play hadn't published the approved release before the wait ran out. */
+export class PlayPublishWaitTimeout extends Data.TaggedError('PlayPublishWaitTimeout')<{
+  readonly versionString: string;
+  readonly minutes: number;
+  readonly message: string;
+}> {}

@@ -15,6 +15,7 @@ export * from './config';
 export * from './errors';
 export * from './http/HttpClient';
 export * from './http/json';
+export * from './ops/go-live';
 export * from './ops/play-reports';
 export * from './ops/pull';
 export * from './ops/review-report';

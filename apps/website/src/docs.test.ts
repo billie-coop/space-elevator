@@ -12,7 +12,7 @@ const read = (path: string): string => readFileSync(new URL(path, import.meta.ur
 
 const commandsPage = read('./docs/commands.md');
 const filesPage = read('./docs/files.md');
-const cliSource = ['cli.ts', 'cli/reviews.ts']
+const cliSource = ['cli.ts', 'cli/reviews.ts', 'cli/go-live.ts']
   .map((file) => read(`../../../packages/space-elevator/src/${file}`))
   .join('\n');
 

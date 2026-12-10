@@ -1,6 +1,6 @@
 ---
 name: space-elevator
-description: App Store Connect and Google Play Console work from the command line with space-elevator, instead of driving a browser. Store listings and metadata (name, subtitle, description, keywords, promotional text, URLs, categories, copyright), screenshots, App Review notes and contact details, demo account, What's New and Play release notes, price, availability, age rating, content rights, creating the next App Store version and attaching the build, staging a release up to Submit for Review, and reading and replying to customer reviews and ratings. Use whenever a task mentions App Store Connect, Play Console, a store listing, store metadata, store screenshots, review notes, What's New, release notes, a new store version, submitting for review, app reviews, ratings or replying to a review, before opening the console in a browser.
+description: App Store Connect and Google Play Console work from the command line with space-elevator, instead of driving a browser. Store listings and metadata (name, subtitle, description, keywords, promotional text, URLs, categories, copyright), screenshots, App Review notes and contact details, demo account, What's New and Play release notes, price, availability, age rating, content rights, creating the next App Store version and attaching the build, staging a release up to Submit for Review, releasing a version once both stores have approved it, and reading and replying to customer reviews and ratings. Use whenever a task mentions App Store Connect, Play Console, a store listing, store metadata, store screenshots, review notes, What's New, release notes, a new store version, submitting for review, releasing an approved version, app reviews, ratings or replying to a review, before opening the console in a browser.
 ---
 
 # Store work with space-elevator
@@ -25,6 +25,7 @@ Use the browser only for what's under "What it doesn't cover" below.
 | Screenshots                                                                                                                                             | Put the images in the screenshot folders, then `upload`. It sends only the sets that differ from what's live                |
 | What's New (App Store) and release notes (Play)                                                                                                         | `whatsNew` per locale, then `release` (or `ship`)                                                                           |
 | The next App Store version, with its build attached                                                                                                     | `release`. `ship` does `release`, `push` and `upload` as one plan, and waits for the build to finish processing             |
+| Releasing a version both stores have approved (App Store Pending Developer Release, Play "ready to publish")                                            | `go-live`, after the person's go (below)                                                                                    |
 | What's live now                                                                                                                                         | `pull` (writes it into the files; check `git diff`), `fetch`, `screenshots`                                                 |
 | Reviews and ratings                                                                                                                                     | `reviews` (each review with its id; `--history-months 2` for Play reviews older than a week; `--json` for scripts), `stats` |
 | Replying to a review                                                                                                                                    | `reply --store apple\|google --review <id> --text "…"`, after the person's go (below)                                       |
@@ -40,6 +41,10 @@ Field lengths are checked when the files load, so an over-long subtitle fails be
 4. Write: the same command without `--dry-run`. It asks you to type `push`; `--yes` skips the question once you have the go. `release` doesn't ask, so its dry run is the only check before it writes.
 5. Afterwards, `pull` should leave `git diff` empty for the fields you pushed.
 
+## Releasing an approved version
+
+`go-live` makes a version available to users, which can't be undone from here. Run `go-live --dry-run` first: it prints each store's review state and refuses unless both have passed review (or the one `--platform` names). Show the person you work for the result and get their go, then run `go-live --yes`. It releases the App Store version through the API. Google Play has no API call for publishing an approved release: `go-live` prints the step (Publish changes in Play Console's Publishing overview) and waits, up to `--wait-minutes`, until Play reports it published. That click is the person's, or a browser script's, not space-elevator's. Running `go-live` again once both are out does nothing.
+
 ## Replying to reviews
 
 A reply is public, under the review, and can't be taken back from here. Draft it, show the person you work for the exact text and the review it answers, and send it only with their go: `reply --dry-run` first, then `reply --yes`. Google Play takes at most 350 characters. `reply` takes `--file` for longer or multi-line text.
@@ -47,6 +52,7 @@ A reply is public, under the review, and can't be taken back from here. Draft it
 ## What it doesn't cover: the console, in a browser
 
 - The final Submit for Review (or Add for Review) button. space-elevator stops just before it.
+- Publish changes in Play Console's Publishing overview, which `go-live` waits for (Play's API can't do it).
 - Messages to App Review: replying to a rejection in App Review's thread, and attaching a screen recording.
 - App Privacy (Apple's privacy labels), and Play's category, Data safety form and content rating questionnaire.
 - In-app purchases and subscriptions, TestFlight, custom product pages and custom store listings, In-App Events, analytics, agreements, tax and banking, and creating a new app record.

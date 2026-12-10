@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `go-live` releases a version that has passed review. It reads each store's review state (App Store Connect's `appVersionState`, Google Play's release lifecycle state) and refuses unless every store asked about has approved it. It releases the App Store version through the API. Google Play's API can't publish an approved release under managed publishing, so it names the Play Console step and waits (`--wait-minutes`) until Play reports it published. `--dry-run`, `--yes` and `--platform` work as for `ship`.
+- The library exports `planGoLive`, `checkGoLive`, `releaseAppleVersion` and `waitForPlayPublished`; `AscClient` gains `releaseVersion` and `getPhasedRelease`, and `PlayClient` gains `listReleaseLifecycles`.
 - Runs on Effect 4.1.6 and `@effect/platform-node` 4.1.6, down from 4.2.1, the version every Billie Co-op repo uses.
 
 ## 0.2.0

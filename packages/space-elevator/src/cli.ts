@@ -19,6 +19,7 @@ import {
   showChange,
   trim,
 } from './cli/shared';
+import { goLiveCommand } from './cli/go-live';
 import { appsCommand, replyCommand, reviewsCommand } from './cli/reviews';
 import { DEFAULT_WAIT_MINUTES, PLATFORMS, shipProgram } from './cli/ship';
 import { AscClient } from './clients/AscClient';
@@ -59,7 +60,8 @@ import type { StoreWorkspace } from './schema/store-config';
  * doctor) write nothing; `pull` overwrites the app's stores/ metadata.json with
  * the live listings; `push` and `upload` write local copy and images to both
  * stores; `release` stages the next store release up to the submit-for-review
- * gate; `ship` does release, push and upload as one confirmed plan.
+ * gate; `ship` does release, push and upload as one confirmed plan; `go-live`
+ * releases a version once both stores have approved it.
  */
 
 const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
@@ -535,6 +537,7 @@ const cli = Command.make('space-elevator').pipe(
         'Release, push, wait for the build and upload, as one confirmed plan',
       ),
     ),
+    goLiveCommand,
   ]),
 );
 
