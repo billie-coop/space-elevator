@@ -28,7 +28,7 @@ Try the CLI without credentials: `node packages/space-elevator/dist/cli.js docto
 
 - Use Effect's own modules (Schema, Schedule, Duration, Clock, Config) over hand-written versions.
 - Tests are offline: they swap in `HttpClientTest` and use `TestClock` for anything timed. Import from `vite-plus/test`, not `vitest`.
-- `bunfig.toml` pins exact versions and only installs releases at least 14 days old. Effect 4.2 is excepted, with the undici and ws versions it needs.
+- `bunfig.toml` pins exact versions and only installs releases at least 14 days old. Effect (pinned at 4.1.6, like every Billie Co-op repo) is excepted, with the undici and ws versions it needs.
 - No secrets, real app ids or bundle ids in fixtures; use `com.example.*` and `example.com`.
 - The repo will be public: commits and PRs carry no internal names or links.
 - Releases run from `.github/workflows/release.yml` by hand.
