@@ -15,11 +15,118 @@ Docs: [billie-coop.github.io/space-elevator](https://billie-coop.github.io/space
 - `upload` uploads screenshots from folders, skipping sets that already match.
 - `release` stages the next version: creates or reuses the App Store version, attaches the build and writes What's New. On Google Play it sets the release notes on the draft internal release.
 - `ship` does `release`, `push` and `upload` as one plan, waiting for App Store Connect to process the build.
+- The library reads where a version stands with each store's review, releases an approved App Store version, and waits until a version is live, for building your own release command.
 - `reviews` and `stats` read customer reviews and ratings from both stores. `reviews --json` prints them for scripts, including the Play reviews older than its API's last week (`--history-months`).
 - `reply` posts a developer reply to a review on either store, after showing it. `apps` lists the apps on App Store Connect.
 - `fetch` checks the credentials and lists what each store has, and `screenshots` counts the live screenshots on each store.
 
 It stops before Submit for Review: that stays a step you take in App Store Connect and Play Console. It doesn't build, sign or upload builds.
+
+## Store support
+
+What it does on each store. The same chart, with links, is on the docs site's [Store support](https://billie-coop.github.io/space-elevator/#support) page.
+
+<!-- support-chart:start (generated: edit apps/website/src/support.ts, then run `bun run support`) -->
+
+✅ space-elevator does it · ❌ it doesn't yet: use the store's console · — the store has no such thing
+
+### Listing text
+
+Per locale in `stores/{ios,android}/metadata.json`, written by `push` and read by `pull`.
+
+| Feature                    | App Store                                  | Google Play                       |
+| -------------------------- | ------------------------------------------ | --------------------------------- |
+| App name                   | ✅ `name`                                  | ✅ `title`                        |
+| Subtitle                   | ✅ `subtitle`                              | —                                 |
+| Short description          | —                                          | ✅ `shortDescription`             |
+| Description                | ✅ `description`                           | ✅ `fullDescription`              |
+| Keywords                   | ✅ `keywords`                              | —                                 |
+| Promotional text           | ✅ `promotionalText`                       | —                                 |
+| What's New / release notes | ✅ `whatsNew`, by `release`                | ✅ `whatsNew`, by `release`       |
+| Website                    | ✅ `marketingUrl`                          | ✅ `contactWebsite`               |
+| Support contact            | ✅ `supportUrl`                            | ✅ `contactEmail`, `contactPhone` |
+| Privacy policy             | ✅ `privacyPolicyUrl`, `privacyPolicyText` | ❌ not in Play's API              |
+| Default language           | ❌                                         | ✅ `defaultLanguage`              |
+| Adding a language          | ✅                                         | ✅                                |
+
+### App details
+
+Top-level fields in `metadata.json`, written by `push`.
+
+| Feature                     | App Store                                 | Google Play                      |
+| --------------------------- | ----------------------------------------- | -------------------------------- |
+| Category                    | ✅ `primaryCategory`, `secondaryCategory` | ❌ not in Play's API             |
+| Copyright                   | ✅ `copyright`                            | —                                |
+| Price                       | ✅ `price`                                | ❌                               |
+| Availability (countries)    | ✅ `availability`                         | ❌                               |
+| Age rating / content rating | ✅ `ageRating`                            | ❌ questionnaire in Play Console |
+| Content rights              | ✅ `contentRights`                        | —                                |
+| App Privacy / Data safety   | ❌                                        | ❌                               |
+
+### Screenshots, media and marketing assets
+
+Image folders per locale and device, uploaded by `upload` when they differ from live.
+
+| Feature                                               | App Store                  | Google Play                 |
+| ----------------------------------------------------- | -------------------------- | --------------------------- |
+| Phone screenshots                                     | ✅ iPhone 6.9", 6.5", 5.5" | ✅ phone                    |
+| Tablet screenshots                                    | ✅ iPad 13", 12.9"         | ✅ 7" and 10" tablet        |
+| Watch screenshots                                     | ✅ Apple Watch             | ❌ Wear OS                  |
+| TV screenshots                                        | ❌                         | ❌                          |
+| Mac and Vision Pro screenshots                        | ❌                         | —                           |
+| Chromebook screenshots                                | —                          | ❌                          |
+| Preview video                                         | ❌ app previews            | ✅ `video` (YouTube)        |
+| Feature graphic                                       | —                          | ✅ `feature-graphic` folder |
+| App icon                                              | — comes from the build     | ❌                          |
+| TV banner                                             | —                          | ❌                          |
+| Custom product pages / custom store listings          | ❌                         | ❌                          |
+| Product page optimization / store listing experiments | ❌                         | ❌                          |
+| In-App Events / promotional content                   | ❌                         | ❌                          |
+
+### App Review
+
+| Feature                   | App Store                | Google Play                   |
+| ------------------------- | ------------------------ | ----------------------------- |
+| Review notes              | ✅ `review.notes`        | —                             |
+| Review contact            | ✅ `review.contact*`     | —                             |
+| Demo account / app access | ✅ `review.demoAccount*` | ❌ App access in Play Console |
+| Submit for review         | ❌                       | ❌                            |
+| Messages with App Review  | ❌                       | —                             |
+
+### Versions, builds and releases
+
+Commands `release` and `ship`; the release-state pieces are in the library.
+
+| Feature                         | App Store                                 | Google Play                                |
+| ------------------------------- | ----------------------------------------- | ------------------------------------------ |
+| Create the next version         | ✅ `release`                              | — releases live on tracks                  |
+| Attach the build                | ✅ `release`                              | — uploading the build makes the release    |
+| Build and upload builds         | ❌                                        | ❌                                         |
+| Testing release notes           | ❌ TestFlight                             | ✅ internal track                          |
+| Promote to production           | —                                         | ❌                                         |
+| Read review and release state   | ✅ library: `readAppleReleaseState`       | ✅ library: `readPlayReleaseState`         |
+| Release an approved version     | ✅ library: `releaseApprovedAppleVersion` | ❌ no API: Publish changes in Play Console |
+| Wait until a version is live    | ✅ library: `waitUntilLive`               | ✅ library: `waitUntilLive`                |
+| Phased release / staged rollout | ❌ reads it, doesn't set it               | ❌                                         |
+
+### Reviews and ratings
+
+| Feature                | App Store             | Google Play                                |
+| ---------------------- | --------------------- | ------------------------------------------ |
+| Read customer reviews  | ✅ `reviews`          | ✅ `reviews`; older ones from report files |
+| Reply to a review      | ✅ `reply`            | ✅ `reply`                                 |
+| Average of all ratings | ❌ not in Apple's API | ✅ `stats`, from report files              |
+
+### Other
+
+| Feature                            | App Store | Google Play |
+| ---------------------------------- | --------- | ----------- |
+| In-app purchases and subscriptions | ❌        | ❌          |
+| Testers and test groups            | ❌        | ❌          |
+| Analytics                          | ❌        | ❌          |
+| Mac App Store apps                 | ❌        | —           |
+
+<!-- support-chart:end -->
 
 ## Install
 

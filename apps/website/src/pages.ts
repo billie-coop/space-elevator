@@ -3,6 +3,7 @@ import commands from './docs/commands.md?raw';
 import files from './docs/files.md?raw';
 import gettingStarted from './docs/getting-started.md?raw';
 import library from './docs/library.md?raw';
+import support from './docs/support.md?raw';
 
 export interface DocPage {
   /** The hash route, as in `#getting-started`. */
@@ -17,6 +18,7 @@ export const DOC_PAGES: ReadonlyArray<DocPage> = [
   { id: 'commands', title: 'Commands', markdown: commands },
   { id: 'files', title: 'Listing files', markdown: files },
   { id: 'ci', title: 'CI', markdown: ci },
+  { id: 'support', title: 'Store support', markdown: support },
   { id: 'library', title: 'Library', markdown: library },
 ];
 

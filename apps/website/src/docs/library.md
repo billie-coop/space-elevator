@@ -31,12 +31,85 @@ Effect.runPromise(program.pipe(Effect.provide(StoreManagerLive)));
 | Store clients       | `AscClient` (App Store Connect) and `PlayClient` (Google Play Developer API), services with a method per API call                                                                                          |
 | Pulling             | `pullWorkspace`, `pullApple`, `pullPlay`                                                                                                                                                                   |
 | Screenshots         | `DEVICE_FAMILIES`, `resolveScreenshotFiles`, `inspectAppleScreenshots`, `inspectPlayImages`                                                                                                                |
+| Releasing           | `readAppleReleaseState`, `readPlayReleaseState`, `releaseApprovedAppleVersion`, `waitUntilLive`, `passedReview`                                                                                            |
 | Reviews and ratings | `listAppleReviews`, `listPlayReviews`, `summarize`, `getPlayRatings`, `getPlayReviewHistory`                                                                                                               |
 | Auth                | `AppleAuth`, `GoogleAuth`, `signAppleJwt`, `signGoogleJwt`                                                                                                                                                 |
 | Transport           | `HttpClient`, `HttpClientLive`, `HttpClientTest`, `withTransientRetry`, `withRateLimitPacing`                                                                                                              |
 | Errors              | `StoreConfigError`, `StoreApiError`, `AuthError`, `HttpError`, and the `StoreError` union                                                                                                                  |
 
 The [API reference](api/index.html) lists every export with its types.
+
+## Releasing an approved version
+
+There's no command for taking a version live once both stores have approved it, because the stores don't allow the same thing. These pieces let you build one that fits your release.
+
+| Export                        | What                                                                                                                                                                                                                 |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readAppleReleaseState`       | Where the App Store version (`ios`, `versionString`) stands, with its `releaseType` and phased release. Read-only                                                                                                    |
+| `readPlayReleaseState`        | Where the Play release stands on a `track` (`production` by default), matched by `versionCode`, else by the version in the release's name. Read-only                                                                 |
+| `releaseApprovedAppleVersion` | Releases the App Store version if it's approved; does nothing if it's already live; fails with `VersionNotApproved` otherwise, having sent nothing                                                                   |
+| `waitUntilLive`               | Polls every `interval` until the version is live on each store given (`ios`, `android`, or both). Fails at once with `VersionNotApproved` if a store hasn't passed review, or with `LiveWaitTimeout` after `timeout` |
+| `passedReview`                | True for the statuses `approved` and `live`                                                                                                                                                                          |
+
+Each state has a `status`: `approved` (passed review, waiting to be released), `live`, `not-reviewed`, `rejected` or `missing`. Each also has the store's own `state`, as `describeReleaseState` prints it.
+
+What each store allows:
+
+- **App Store:** set the version to **Manually release this version** (`releaseType` `MANUAL`), so that after approval it waits as `PENDING_DEVELOPER_RELEASE`. `releaseApprovedAppleVersion` sends App Store Connect's release request. A version with a phased release starts its 7 days; otherwise it goes to everyone.
+- **Google Play:** turn on **Managed publishing** in Play Console, so an approved release waits as `RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED`. Play's API reports that state, but no API call publishes the release. That stays **Publish changes** in Play Console's Publishing overview, by hand or a browser script of your own. `waitUntilLive` sees when it's done.
+
+### Build your own command
+
+A `go-live` script that refuses unless both stores have approved the version, releases it on the App Store, and waits for Google Play:
+
+```ts
+import { Data, Duration, Effect } from 'effect';
+import {
+  describeReleaseState,
+  loadStoreWorkspace,
+  passedReview,
+  readAppleReleaseState,
+  readPlayReleaseState,
+  releaseApprovedAppleVersion,
+  StoreManagerLive,
+  waitUntilLive,
+} from '@billie-coop/space-elevator';
+
+class NotReady extends Data.TaggedError('NotReady')<{ readonly message: string }> {}
+
+const goLive = (appDir: string, versionString: string) =>
+  Effect.gen(function* () {
+    const { ios, android } = yield* loadStoreWorkspace(appDir);
+    if (!ios || !android) return yield* new NotReady({ message: 'this app needs both stores' });
+
+    const apple = yield* readAppleReleaseState({ ios, versionString });
+    const play = yield* readPlayReleaseState({ android, versionString });
+    console.log(`App Store: ${describeReleaseState(apple)}`);
+    console.log(`Google Play: ${describeReleaseState(play)}`);
+    if (!passedReview(apple.status) || !passedReview(play.status)) {
+      return yield* new NotReady({
+        message: `${versionString} hasn't passed review on both stores`,
+      });
+    }
+
+    yield* releaseApprovedAppleVersion({ ios, versionString });
+    if (play.status === 'approved') {
+      console.log('Now press Publish changes in Play Console (Publishing overview).');
+    }
+    yield* waitUntilLive({
+      versionString,
+      ios,
+      android: { android },
+      timeout: Duration.minutes(30),
+      interval: Duration.seconds(30),
+    });
+    console.log(`${versionString} is live on both stores.`);
+  });
+
+Effect.runPromise(goLive('path/to/app', '1.2.0').pipe(Effect.provide(StoreManagerLive)));
+```
+
+Add a `--dry-run` that stops after the two reads, since they send nothing.
 
 ## Errors
 
@@ -46,6 +119,8 @@ Every operation is an Effect with typed errors, so a failure says what went wron
 - `StoreApiError`: a store answered with an error. It has the `store`, the HTTP `status`, the `url` and the response `body`.
 - `AuthError`: a store's token couldn't be made. It has the `store`.
 - `HttpError`: the request didn't get an answer. It has the `method` and `url`.
+- `VersionNotApproved`: a store hasn't approved the version, so it wasn't released or waited for. It has the `store` and the `status`.
+- `LiveWaitTimeout`: `waitUntilLive` ran out of time. `waiting` lists the stores that still weren't live.
 
 ```ts
 const safe = program.pipe(

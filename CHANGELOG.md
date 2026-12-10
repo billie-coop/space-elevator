@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Runs on Effect 4.1.6 and `@effect/platform-node` 4.1.6, down from 4.2.1, the version every Billie Co-op repo uses.
+- Library pieces for taking an approved version live, with no command of their own, so you can build your own: `readAppleReleaseState` and `readPlayReleaseState` (approved, live, not reviewed, rejected or missing, plus the store's own state), `releaseApprovedAppleVersion`, and `waitUntilLive`. Google Play's API can read a release's review state but can't publish an approved release under managed publishing: that stays Publish changes in Play Console. The docs' Library page has a `go-live` example.
+- `AscClient` gains `releaseVersion` and `getPhasedRelease`, and reads `appVersionState` and `releaseType`. `PlayClient` gains `listReleaseLifecycles`. New errors: `VersionNotApproved`, `LiveWaitTimeout`.
+- A support chart, in the package README and on the docs site's Store support page, shows what space-elevator does on each store. It's generated from `apps/website/src/support.ts` by `bun run support`.
 
 ## 0.2.0
 

@@ -50,6 +50,34 @@ const PlayReview = Schema.Struct({
 const ReviewsResponse = Schema.Struct({ reviews: Schema.optional(Schema.Array(PlayReview)) });
 export type PlayReviewResource = Schema.Schema.Type<typeof PlayReview>;
 
+const ReleaseLifecycle = Schema.Struct({
+  releaseName: Schema.optional(Schema.NullOr(Schema.String)),
+  track: Schema.optional(Schema.NullOr(Schema.String)),
+  releaseLifecycleState: Schema.optional(Schema.NullOr(Schema.String)),
+  activeArtifacts: Schema.optional(
+    Schema.NullOr(
+      Schema.Array(Schema.Struct({ versionCode: Schema.optional(Schema.NullOr(Schema.Finite)) })),
+    ),
+  ),
+});
+const ReleaseLifecyclesResponse = Schema.Struct({
+  releases: Schema.optional(Schema.NullOr(Schema.Array(ReleaseLifecycle))),
+});
+
+/**
+ * Where a release on a track stands with review and publishing, from Play's
+ * `tracks.releases.list`. Unlike an edit's track, this sees review.
+ */
+export interface PlayReleaseLifecycle {
+  readonly name?: string;
+  /**
+   * RELEASE_LIFECYCLE_STATE_ + DRAFT | NOT_SENT_FOR_REVIEW | IN_REVIEW |
+   * APPROVED_NOT_PUBLISHED | NOT_APPROVED | PUBLISHED.
+   */
+  readonly state: string;
+  readonly versionCodes: ReadonlyArray<string>;
+}
+
 const Details = Schema.Struct({
   defaultLanguage: Schema.optional(Schema.NullOr(Schema.String)),
   contactEmail: Schema.optional(Schema.NullOr(Schema.String)),
@@ -149,6 +177,15 @@ export class PlayClient extends Context.Service<
       readonly reviewId: string;
       readonly text: string;
     }) => Effect.Effect<void, StoreError>;
+    /**
+     * The track's releases with their review and publishing state, newest
+     * first as Play lists them (at most 20, obsolete ones left out). Read-only,
+     * outside any edit.
+     */
+    readonly listReleaseLifecycles: (input: {
+      readonly packageName: string;
+      readonly track: string;
+    }) => Effect.Effect<ReadonlyArray<PlayReleaseLifecycle>, StoreError>;
     readonly getDetails: (packageName: string) => Effect.Effect<PlayDetails, StoreError>;
     readonly getImages: (
       packageName: string,
@@ -310,6 +347,25 @@ export const PlayClientLive = Layer.effect(
           const res = yield* authedRequest({ method: 'GET', url });
           const parsed = yield* decodeJson({ store: 'google', url, res, schema: ReviewsResponse });
           return parsed.reviews ?? [];
+        }),
+
+      listReleaseLifecycles: ({ packageName, track }) =>
+        Effect.gen(function* () {
+          const url = `${PLAY_BASE_URL}/applications/${packageName}/tracks/${encodeURIComponent(track)}/releases`;
+          const res = yield* authedRequest({ method: 'GET', url });
+          const parsed = yield* decodeJson({
+            store: 'google',
+            url,
+            res,
+            schema: ReleaseLifecyclesResponse,
+          });
+          return (parsed.releases ?? []).map((r) => ({
+            ...(r.releaseName ? { name: r.releaseName } : {}),
+            state: r.releaseLifecycleState ?? 'RELEASE_LIFECYCLE_STATE_UNSPECIFIED',
+            versionCodes: (r.activeArtifacts ?? []).flatMap((a) =>
+              a.versionCode == null ? [] : [String(a.versionCode)],
+            ),
+          }));
         }),
 
       replyToReview: ({

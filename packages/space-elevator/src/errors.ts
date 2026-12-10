@@ -62,3 +62,21 @@ export class BuildWaitTimeout extends Data.TaggedError('BuildWaitTimeout')<{
   readonly minutes: number;
   readonly message: string;
 }> {}
+
+/** A version hasn't passed review on a store, so it can't be released or waited for. */
+export class VersionNotApproved extends Data.TaggedError('VersionNotApproved')<{
+  readonly store: StoreName;
+  readonly versionString: string;
+  /** A `ReleaseStatus`: not-reviewed, rejected or missing. */
+  readonly status: string;
+  readonly message: string;
+}> {}
+
+/** The version wasn't live on every store asked about before the wait ran out. */
+export class LiveWaitTimeout extends Data.TaggedError('LiveWaitTimeout')<{
+  readonly versionString: string;
+  readonly minutes: number;
+  /** The stores it was still waiting for. */
+  readonly waiting: ReadonlyArray<StoreName>;
+  readonly message: string;
+}> {}

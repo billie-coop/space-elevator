@@ -23,6 +23,10 @@ const AppStoreVersion = Schema.Struct({
   attributes: Schema.Struct({
     versionString: Schema.optional(Schema.NullOr(Schema.String)),
     appStoreState: Schema.optional(Schema.NullOr(Schema.String)),
+    /** Replaces the deprecated `appStoreState`, e.g. PENDING_DEVELOPER_RELEASE. */
+    appVersionState: Schema.optional(Schema.NullOr(Schema.String)),
+    /** MANUAL, AFTER_APPROVAL or SCHEDULED: what happens once App Review approves it. */
+    releaseType: Schema.optional(Schema.NullOr(Schema.String)),
     platform: Schema.optional(Schema.NullOr(Schema.String)),
     copyright: Schema.optional(Schema.NullOr(Schema.String)),
   }),
@@ -30,6 +34,27 @@ const AppStoreVersion = Schema.Struct({
 const VersionsResponse = Schema.Struct({ data: Schema.Array(AppStoreVersion) });
 const VersionResponse = Schema.Struct({ data: AppStoreVersion });
 export type AscAppStoreVersion = Schema.Schema.Type<typeof AppStoreVersion>;
+
+const PhasedReleaseResponse = Schema.Struct({
+  data: Schema.NullOr(
+    Schema.Struct({
+      id: Schema.String,
+      attributes: Schema.optional(
+        Schema.Struct({
+          phasedReleaseState: Schema.optional(Schema.NullOr(Schema.String)),
+          currentDayNumber: Schema.optional(Schema.NullOr(Schema.Finite)),
+        }),
+      ),
+    }),
+  ),
+});
+/** A version's 7-day phased release: INACTIVE until the version is released. */
+export interface AscPhasedRelease {
+  readonly id: string;
+  /** INACTIVE | ACTIVE | PAUSED | COMPLETE */
+  readonly state?: string;
+  readonly currentDayNumber?: number;
+}
 
 /** A TestFlight pre-release version groups builds under one marketing version. */
 const PreReleaseVersion = Schema.Struct({
@@ -450,6 +475,15 @@ export class AscClient extends Context.Service<
       readonly attributes: AppStoreVersionAttributes;
     }) => Effect.Effect<void, StoreError>;
     /** The build attached to an App Store version, if any. */
+    /** The version's phased release, or undefined when it releases to everyone at once. */
+    readonly getPhasedRelease: (
+      appStoreVersionId: string,
+    ) => Effect.Effect<AscPhasedRelease | undefined, StoreError>;
+    /**
+     * Release a version that is PENDING_DEVELOPER_RELEASE (approved, held for a
+     * manual release). It goes on sale, or starts its phased release.
+     */
+    readonly releaseVersion: (appStoreVersionId: string) => Effect.Effect<void, StoreError>;
     readonly getVersionBuildId: (
       appStoreVersionId: string,
     ) => Effect.Effect<string | undefined, StoreError>;
@@ -690,7 +724,7 @@ export const AscClientLive = Layer.effect(
 
       getAppStoreVersions: (appId: string) =>
         getDecoded(
-          `/v1/apps/${appId}/appStoreVersions?limit=20&fields[appStoreVersions]=versionString,appStoreState,platform,copyright`,
+          `/v1/apps/${appId}/appStoreVersions?limit=20&fields[appStoreVersions]=versionString,appStoreState,appVersionState,releaseType,platform,copyright`,
           VersionsResponse,
         ).pipe(Effect.map((r) => r.data)),
 
@@ -885,6 +919,38 @@ export const AscClientLive = Layer.effect(
       updateAppStoreVersion: ({ appStoreVersionId, attributes }) =>
         sendOk('PATCH', `/v1/appStoreVersions/${appStoreVersionId}`, {
           data: { type: 'appStoreVersions', id: appStoreVersionId, attributes },
+        }),
+
+      getPhasedRelease: (appStoreVersionId: string) =>
+        orMissing(
+          getDecoded(
+            `/v1/appStoreVersions/${appStoreVersionId}/appStoreVersionPhasedRelease`,
+            PhasedReleaseResponse,
+          ),
+        ).pipe(
+          Effect.map((r) =>
+            r?.data
+              ? {
+                  id: r.data.id,
+                  ...(r.data.attributes?.phasedReleaseState
+                    ? { state: r.data.attributes.phasedReleaseState }
+                    : {}),
+                  ...(r.data.attributes?.currentDayNumber != null
+                    ? { currentDayNumber: r.data.attributes.currentDayNumber }
+                    : {}),
+                }
+              : undefined,
+          ),
+        ),
+
+      releaseVersion: (appStoreVersionId: string) =>
+        sendOk('POST', '/v1/appStoreVersionReleaseRequests', {
+          data: {
+            type: 'appStoreVersionReleaseRequests',
+            relationships: {
+              appStoreVersion: { data: { type: 'appStoreVersions', id: appStoreVersionId } },
+            },
+          },
         }),
 
       getVersionBuildId: (appStoreVersionId: string) =>
