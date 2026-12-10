@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Runs on Effect 4.1.6 and `@effect/platform-node` 4.1.6, down from 4.2.1, the version every Billie Co-op repo uses.
+
 ## 0.2.0
 
 - `reviews --json` prints an app's reviews for scripts: each source (App Store, Google Play's API, Google Play's report files) as ok, skipped or failed, and every review merged, newest first.
