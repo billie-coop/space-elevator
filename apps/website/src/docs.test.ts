@@ -7,12 +7,15 @@ import {
   PlayListing,
   PlayStoreConfig,
 } from '../../../packages/space-elevator/src/schema/store-config';
+import * as library from '../../../packages/space-elevator/src/index';
+import { readSupportChart, renderSupportChart, SUPPORT_TARGETS } from './support';
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 const commandsPage = read('./docs/commands.md');
 const filesPage = read('./docs/files.md');
-const cliSource = ['cli.ts', 'cli/reviews.ts', 'cli/go-live.ts']
+const libraryPage = read('./docs/library.md');
+const cliSource = ['cli.ts', 'cli/reviews.ts']
   .map((file) => read(`../../../packages/space-elevator/src/${file}`))
   .join('\n');
 
@@ -46,5 +49,36 @@ describe('docs pages', () => {
     for (const family of Object.keys(DEVICE_FAMILIES)) {
       expect(filesPage).toMatch(new RegExp(`\\| \`${family.replace('.', '\\.')}\` +\\|`));
     }
+  });
+});
+
+/** Table alignment is the formatter's: compare cells, not padding. */
+const normalize = (markdown: string): string =>
+  markdown
+    .replace(/[ \t]*\|[ \t]*/g, '|')
+    .replace(/-{3,}/g, '---')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+
+describe('support chart', () => {
+  for (const { path, level } of SUPPORT_TARGETS) {
+    it(`is current in ${path} (run \`bun run support\` after editing support.ts)`, () => {
+      const chart = readSupportChart(read(`../../../${path}`));
+      expect(chart, 'support chart markers missing').toBeDefined();
+      expect(normalize(chart ?? '')).toBe(normalize(renderSupportChart(level)));
+    });
+  }
+});
+
+describe('library page', () => {
+  it('imports only names the package exports', () => {
+    const imports = [
+      ...libraryPage.matchAll(/import \{([^}]+)\} from '@billie-coop\/space-elevator'/g),
+    ]
+      .flatMap((m) => (m[1] ?? '').split(','))
+      .map((name) => name.trim())
+      .filter(Boolean);
+    expect(imports.length).toBeGreaterThan(3);
+    for (const name of imports) expect(Object.keys(library)).toContain(name);
   });
 });

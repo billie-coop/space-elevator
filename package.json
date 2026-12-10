@@ -20,6 +20,7 @@
     "dev": "bun run --filter website dev",
     "check": "vp check",
     "check:fix": "vp check --fix",
+    "support": "bun apps/website/src/write-support.ts && vp check --fix",
     "typecheck": "tsc -b",
     "test": "vp test",
     "build": "bun run --filter '*' build",

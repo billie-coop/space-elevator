@@ -16,7 +16,6 @@ Every command but `doctor` needs at least one store's [credentials](#getting-sta
 | [`upload`](#commands/upload)           | stores      | Upload the screenshots that differ from live                    |
 | [`release`](#commands/release)         | stores      | Stage the next release: version, build and What's New           |
 | [`ship`](#commands/ship)               | stores      | `release`, `push`, wait for the build and `upload`, as one plan |
-| [`go-live`](#commands/go-live)         | stores      | Release a version once both stores have approved it             |
 | [`screenshots`](#commands/screenshots) | nothing     | Count the live screenshots on each store                        |
 | [`reviews`](#commands/reviews)         | nothing     | Recent reviews from both stores, as text or JSON                |
 | [`reply`](#commands/reply)             | stores      | Reply to a customer review, after showing the reply             |
@@ -26,7 +25,7 @@ Every command but `doctor` needs at least one store's [credentials](#getting-sta
 
 ## Writing safely
 
-The commands that write to a store (`push`, `upload`, `release`, `ship`, `go-live` and `reply`) show their plan before they write.
+The commands that write to a store (`push`, `upload`, `release`, `ship` and `reply`) show their plan before they write.
 
 | Flag        | What                                     |
 | ----------- | ---------------------------------------- |
@@ -35,7 +34,7 @@ The commands that write to a store (`push`, `upload`, `release`, `ship`, `go-liv
 
 Without either flag, the command asks you to type `push`. When there's no terminal to ask (CI without `--yes`), it writes nothing. `release` takes `--dry-run` but not `--yes`: it writes without asking.
 
-space-elevator stops before Submit for Review. Submitting stays a step you take in App Store Connect and Play Console. It doesn't build, sign or upload builds either. Once both stores have approved a version, `go-live` releases it.
+space-elevator stops before Submit for Review. Submitting stays a step you take in App Store Connect and Play Console. It doesn't build, sign or upload builds either.
 
 ## fetch
 
@@ -102,33 +101,6 @@ Before it writes anything, it checks that every What's New that names a version 
 | `--no-play-listing`                      | off     | Leave Play's listing alone (Play makes listing changes live as soon as they're committed) |
 | `--no-screenshots`                       | off     | Leave screenshots alone                                                                   |
 | `--wait-minutes <n>`                     | 45      | How long to wait for App Store Connect to process the build                               |
-
-## go-live
-
-```sh
-space-elevator go-live [app-dir] [flags]
-```
-
-Releases a version that has passed review, so it goes out on both stores at about the same time. The version comes from the same place as for `release`. It reads where each store stands with that version, prints it, and refuses, releasing nothing, unless every store it's asked about has passed review.
-
-- **App Store:** the version needs **Manually release this version** (`releaseType` `MANUAL`), so that after approval it waits in Pending Developer Release. `go-live` then sends App Store Connect's release request. If the version has a phased release, releasing it starts the 7 days; otherwise it goes to everyone.
-- **Google Play:** turn on **Managed publishing** in Play Console, so an approved release waits as "ready to publish". `go-live` reads the release's review state from the production track (matched to `expo.android.versionCode` when `app.json` has one, else to the version in the release name). Play's API has no call that publishes an approved release, so `go-live` names the step, **Publish changes** in Play Console's Publishing overview, and waits until Play reports the release published.
-
-| Status Apple / Play                                    | What `go-live` does                   |
-| ------------------------------------------------------ | ------------------------------------- |
-| `PENDING_DEVELOPER_RELEASE` / `APPROVED_NOT_PUBLISHED` | Releases it                           |
-| Released (or releasing on its own) / `PUBLISHED`       | Nothing: already out                  |
-| In review, waiting, rejected, or no such version       | Refuses; nothing is released anywhere |
-| No credentials for a store it's asked about            | Refuses: it can't check that store    |
-
-Once both stores show the version released, it prints that and does nothing, so running it again is safe.
-
-| Flag                                     | Default | What                                                                             |
-| ---------------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `--dry-run`                              | off     | Show each store's state and the plan, and release nothing                        |
-| `--yes`                                  | off     | Release without asking                                                           |
-| `--platform ios` or `--platform android` | both    | Release on one store only                                                        |
-| `--wait-minutes <n>`                     | 30      | How long to wait for Google Play to report the release published (0: don't wait) |
 
 ## screenshots
 
