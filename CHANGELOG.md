@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (2026-12-12)
+
+- New commands for the steps after `ship`: `submit-review` sends the staged version to review (the App Store version set to release manually; on Google Play the uploaded versionCode becomes the production release, full or staged with `--rollout`) and refuses, sending nothing, when the build or listing isn't ready. `status` shows where the version stands with each store's review (`--json` for scripts). `go-live` releases the approved App Store version and waits until it's live on both stores; Google Play's API can't publish a release held by managed publishing, so Publish changes stays in Play Console and `go-live` waits for it. The library adds `planAppleSubmitReview`, `planPlaySubmitReview`, `submitAppleForReview`, `submitPlayForReview` and the `NotReadyForReview` error; `AscClient` and `PlayClient` gain the calls they use.
+
+---
+
+_Releases above this line come from charlotte; those below are from before it, as they were._
+
 ## 0.3.0
 
 - Runs on Effect 4.1.6 and `@effect/platform-node` 4.1.6, down from 4.2.1, the version every Billie Co-op repo uses.
