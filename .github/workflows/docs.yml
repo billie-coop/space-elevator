@@ -1,21 +1,25 @@
 name: Deploy docs
+run-name: Deploy docs ${{ inputs.ref }}
 
-# Builds the docs site (apps/website) and its TypeDoc API reference, and deploys
-# them to GitHub Pages at https://billie-coop.github.io/space-elevator/.
+# Builds the docs site (apps/website) and its TypeDoc API reference at a
+# release tag, and deploys them to GitHub Pages at
+# https://billie-coop.github.io/space-elevator/.
+#
+# charlotte runs this through its `docs` deploy target
+# (.github/scripts/deploy-docs.sh), from the Release workflow, so the docs
+# match the newest release on npm and charlotte records what's live. Run it by
+# hand only through `bun run charlotte deploy space-elevator production --target docs`.
 #
 # GitHub Pages serves public repos only on the Free plan, so this deploys once
 # the repo is public and Pages is set to "GitHub Actions" in the repo settings.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'apps/website/**'
-      - 'packages/space-elevator/src/**'
-      - 'examples/**'
-      - 'bun.lock'
-      - '.github/workflows/docs.yml'
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Release tag to build the docs from (v0.3.0)'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -36,8 +40,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Checkout repo
+      - name: Checkout the release tag
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Install Node and Bun with mise
         uses: jdx/mise-action@v5

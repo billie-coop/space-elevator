@@ -44,3 +44,28 @@ jobs:
         run: |
           node packages/space-elevator/dist/cli.js --version
           node packages/space-elevator/dist/cli.js doctor examples/my-app
+
+  # Releases come from change files: a pull request that changes
+  # packages/space-elevator needs one in .charlotte/changes
+  # (bun run charlotte add space-elevator:patch --note "…").
+  change-files:
+    name: Change files
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install Node and Bun with mise
+        uses: jdx/mise-action@v5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check change files
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bun run charlotte check --base "origin/$BASE_REF" --summary "$GITHUB_STEP_SUMMARY"

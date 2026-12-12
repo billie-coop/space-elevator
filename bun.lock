@@ -5,6 +5,7 @@
     "": {
       "name": "space-elevator-monorepo",
       "devDependencies": {
+        "@billie-coop/charlotte": "0.1.0",
         "@effect/tsgo": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
@@ -61,6 +62,8 @@
     "@babel/helper-validator-identifier": ["@babel/helper-validator-identifier@7.29.7", "", {}, "sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg=="],
 
     "@babel/runtime": ["@babel/runtime@7.29.15", "", {}, "sha512-304gsbbGVmQc+cNGHzwHBlqepYdWLKj3VXCQBGt/EGcV7PUPfKI7kAUNW1FZEOCwlQiLvQjg1JEaAlRQ616h+Q=="],
+
+    "@billie-coop/charlotte": ["@billie-coop/charlotte@0.1.0", "", { "dependencies": { "@effect/platform-node": "4.1.6", "effect": "4.1.6" }, "bin": { "charlotte": "dist/cli.js" } }, "sha512-qMUg6TJn4DfSKTsOHZSO1KeK8x4W7KknBFghS5Rxa98tiw1gigfJzN2W9fkUqXE88+4oibhh2PovY77xWoiTIA=="],
 
     "@billie-coop/space-elevator": ["@billie-coop/space-elevator@workspace:packages/space-elevator"],
 

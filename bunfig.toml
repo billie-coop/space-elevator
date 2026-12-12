@@ -7,6 +7,8 @@ minimumReleaseAge = 1209600
 # uses); it and the undici and ws releases it requires can be newer than two
 # weeks.
 minimumReleaseAgeExcludes = [
+  # charlotte is our own release tool, so we take its releases the day they're out.
+  "@billie-coop/charlotte",
   "effect",
   "@effect/platform-node",
   "@effect/platform-node-shared",
