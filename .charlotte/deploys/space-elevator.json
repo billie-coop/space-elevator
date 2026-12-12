@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "product": "space-elevator",
+  "targets": {
+    "npm": {
+      "production": {
+        "version": "0.4.0",
+        "tag": "v0.4.0",
+        "commit": "a4ba0466890d00f469b220f6ef50cafdb193cff0",
+        "deployedAt": "2026-12-12T20:11:52.834Z",
+        "by": "stephenlaughton",
+        "run": "https://github.com/billie-coop/space-elevator/actions/runs/49020701792",
+        "rollback": false
+      }
+    }
+  }
+}
