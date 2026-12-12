@@ -66,24 +66,24 @@ Image folders per locale and device, uploaded by `upload` when they differ from 
 | Review notes              | ✅ `review.notes`        | —                             |
 | Review contact            | ✅ `review.contact*`     | —                             |
 | Demo account / app access | ✅ `review.demoAccount*` | ❌ App access in Play Console |
-| Submit for review         | ❌                       | ❌                            |
+| Submit for review         | ✅ `submit-review`       | ✅ `submit-review`            |
 | Messages with App Review  | ❌                       | —                             |
 
 ## Versions, builds and releases
 
-Commands `release` and `ship`; the release-state pieces are in the library.
+Commands `release`, `ship`, `submit-review`, `status` and `go-live`, and the same pieces in the library.
 
-| Feature                         | App Store                                 | Google Play                                |
-| ------------------------------- | ----------------------------------------- | ------------------------------------------ |
-| Create the next version         | ✅ `release`                              | — releases live on tracks                  |
-| Attach the build                | ✅ `release`                              | — uploading the build makes the release    |
-| Build and upload builds         | ❌                                        | ❌                                         |
-| Testing release notes           | ❌ TestFlight                             | ✅ internal track                          |
-| Promote to production           | —                                         | ❌                                         |
-| Read review and release state   | ✅ library: `readAppleReleaseState`       | ✅ library: `readPlayReleaseState`         |
-| Release an approved version     | ✅ library: `releaseApprovedAppleVersion` | ❌ no API: Publish changes in Play Console |
-| Wait until a version is live    | ✅ library: `waitUntilLive`               | ✅ library: `waitUntilLive`                |
-| Phased release / staged rollout | ❌ reads it, doesn't set it               | ❌                                         |
+| Feature                         | App Store                   | Google Play                                      |
+| ------------------------------- | --------------------------- | ------------------------------------------------ |
+| Create the next version         | ✅ `release`                | — releases live on tracks                        |
+| Attach the build                | ✅ `release`                | — uploading the build makes the release          |
+| Build and upload builds         | ❌                          | ❌                                               |
+| Testing release notes           | ❌ TestFlight               | ✅ internal track                                |
+| Promote to production           | —                           | ✅ `submit-review`, full or staged (`--rollout`) |
+| Read review and release state   | ✅ `status`                 | ✅ `status`                                      |
+| Release an approved version     | ✅ `go-live`                | ❌ no API: Publish changes in Play Console       |
+| Wait until a version is live    | ✅ `go-live`                | ✅ `go-live`                                     |
+| Phased release / staged rollout | ❌ reads it, doesn't set it | ❌                                               |
 
 ## Reviews and ratings
 

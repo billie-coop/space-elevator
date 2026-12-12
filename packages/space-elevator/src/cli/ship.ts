@@ -227,9 +227,5 @@ export const shipProgram = (options: {
       report: printEvent,
     });
 
-    console.log(`\n✅ ${versionString} staged. Next (manual):`);
-    if (plan.apple) console.log('   → App Store Connect → Submit for Review');
-    if (plan.play) {
-      console.log('   → Play Console → promote internal → production + Submit for Review');
-    }
+    console.log(`\n✅ ${versionString} staged. Next: \`space-elevator submit-review\`.`);
   });

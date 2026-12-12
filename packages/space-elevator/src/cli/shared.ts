@@ -42,13 +42,13 @@ export const reportFailure = <R>(
         const e = error as {
           _tag?: string;
           store?: string;
-          status?: number;
+          status?: number | string;
           url?: string;
           body?: string;
           message?: string;
         };
         if (e?._tag) {
-          const status = e.status != null ? ` (HTTP ${e.status})` : '';
+          const status = typeof e.status === 'number' ? ` (HTTP ${e.status})` : '';
           console.error(`  ${e._tag}${e.store ? ` [${e.store}]` : ''}${status}`);
           if (e.url) console.error(`  url:  ${e.url}`);
           if (e.message) console.error(`  msg:  ${e.message}`);

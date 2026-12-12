@@ -8,24 +8,27 @@ space-elevator <command> [app-dir] [flags]
 
 Every command but `doctor` needs at least one store's [credentials](#getting-started/credentials).
 
-| Command                                | Writes      | What                                                            |
-| -------------------------------------- | ----------- | --------------------------------------------------------------- |
-| [`fetch`](#commands/fetch)             | nothing     | Check the credentials and list what each store has              |
-| [`pull`](#commands/pull)               | local files | Overwrite `stores/*/metadata.json` with the live listings       |
-| [`push`](#commands/push)               | stores      | Write the local listings to both stores, after a diff           |
-| [`upload`](#commands/upload)           | stores      | Upload the screenshots that differ from live                    |
-| [`release`](#commands/release)         | stores      | Stage the next release: version, build and What's New           |
-| [`ship`](#commands/ship)               | stores      | `release`, `push`, wait for the build and `upload`, as one plan |
-| [`screenshots`](#commands/screenshots) | nothing     | Count the live screenshots on each store                        |
-| [`reviews`](#commands/reviews)         | nothing     | Recent reviews from both stores, as text or JSON                |
-| [`reply`](#commands/reply)             | stores      | Reply to a customer review, after showing the reply             |
-| [`apps`](#commands/apps)               | nothing     | List the apps on App Store Connect, with their app ids          |
-| [`stats`](#commands/stats)             | nothing     | Ratings and review history                                      |
-| [`doctor`](#commands/doctor)           | nothing     | Check access to the Play reports bucket                         |
+| Command                                    | Writes      | What                                                            |
+| ------------------------------------------ | ----------- | --------------------------------------------------------------- |
+| [`fetch`](#commands/fetch)                 | nothing     | Check the credentials and list what each store has              |
+| [`pull`](#commands/pull)                   | local files | Overwrite `stores/*/metadata.json` with the live listings       |
+| [`push`](#commands/push)                   | stores      | Write the local listings to both stores, after a diff           |
+| [`upload`](#commands/upload)               | stores      | Upload the screenshots that differ from live                    |
+| [`release`](#commands/release)             | stores      | Stage the next release: version, build and What's New           |
+| [`ship`](#commands/ship)                   | stores      | `release`, `push`, wait for the build and `upload`, as one plan |
+| [`submit-review`](#commands/submit-review) | stores      | Send the staged version to review on both stores                |
+| [`status`](#commands/status)               | nothing     | Where the version stands with review and release                |
+| [`go-live`](#commands/go-live)             | stores      | Release the approved version, and wait until it's live          |
+| [`screenshots`](#commands/screenshots)     | nothing     | Count the live screenshots on each store                        |
+| [`reviews`](#commands/reviews)             | nothing     | Recent reviews from both stores, as text or JSON                |
+| [`reply`](#commands/reply)                 | stores      | Reply to a customer review, after showing the reply             |
+| [`apps`](#commands/apps)                   | nothing     | List the apps on App Store Connect, with their app ids          |
+| [`stats`](#commands/stats)                 | nothing     | Ratings and review history                                      |
+| [`doctor`](#commands/doctor)               | nothing     | Check access to the Play reports bucket                         |
 
 ## Writing safely
 
-The commands that write to a store (`push`, `upload`, `release`, `ship` and `reply`) show their plan before they write.
+The commands that write to a store (`push`, `upload`, `release`, `ship`, `submit-review`, `go-live` and `reply`) show their plan before they write.
 
 | Flag        | What                                     |
 | ----------- | ---------------------------------------- |
@@ -34,7 +37,7 @@ The commands that write to a store (`push`, `upload`, `release`, `ship` and `rep
 
 Without either flag, the command asks you to type `push`. When there's no terminal to ask (CI without `--yes`), it writes nothing. `release` takes `--dry-run` but not `--yes`: it writes without asking.
 
-space-elevator stops before Submit for Review. Submitting stays a step you take in App Store Connect and Play Console. It doesn't build, sign or upload builds either.
+A release goes `ship`, then `submit-review`, then `go-live` once both stores have approved it, with `status` to follow it. space-elevator doesn't build, sign or upload builds: upload with `eas submit` or the store's own tools first.
 
 ## fetch
 
@@ -101,6 +104,55 @@ Before it writes anything, it checks that every What's New that names a version 
 | `--no-play-listing`                      | off     | Leave Play's listing alone (Play makes listing changes live as soon as they're committed) |
 | `--no-screenshots`                       | off     | Leave screenshots alone                                                                   |
 | `--wait-minutes <n>`                     | 45      | How long to wait for App Store Connect to process the build                               |
+
+## submit-review
+
+```sh
+space-elevator submit-review [app-dir] [flags]
+```
+
+Sends the version `ship` staged to review. The version comes from the same place as `release`'s, and Play's versionCode from `expo.android.versionCode`.
+
+- **App Store:** sets the version to release manually (`releaseType` `MANUAL`), so once approved it waits for `go-live`. Then it adds the version to the open review submission, or a new one, and submits it.
+- **Google Play:** makes the uploaded versionCode (on the internal track, say, where `eas submit` puts it) the production release, with each locale's `whatsNew` as its notes, and commits. That sends it to review, along with any other change not yet reviewed; Play cancels a review that's already running and sends it all again. Without app.json's versionCode, it finds the release named for the version (EAS names them "87 (1.2.0)"). Turn on **Managed publishing** in Play Console, so an approved release waits for you instead of going out.
+
+It refuses, sending nothing to either store, when a store isn't ready: no version or build, a build still processing or without its export compliance answer, What's New missing on an update or different from `metadata.json`, a stale What's New (as `ship` checks), the versionCode on no Play track, or another App Store submission already in review. A version already in review, or past it, is reported and left alone, so running it again is safe.
+
+| Flag                                     | Default  | What                                                    |
+| ---------------------------------------- | -------- | ------------------------------------------------------- |
+| `--dry-run`                              | off      | Show the plan and send nothing                          |
+| `--yes`                                  | off      | Send without asking                                     |
+| `--platform ios` or `--platform android` | both     | One store only                                          |
+| `--rollout <fraction>`                   | everyone | Play: a staged rollout to this fraction of users, `0.2` |
+
+## status
+
+```sh
+space-elevator status [app-dir] [--platform ios|android] [--json]
+```
+
+Where the version stands on each store: not through review yet, rejected, approved and waiting to be released, live, or missing, with the store's own state. On the App Store it adds the release type and any phased release; on Google Play it reads the production track. `--json` prints the same for scripts.
+
+## go-live
+
+```sh
+space-elevator go-live [app-dir] [flags]
+```
+
+Takes the approved version live, then waits until every store asked about reports it live. It refuses, releasing nothing, unless each store has approved it (or it's already live).
+
+- **App Store:** sends the release request for a version waiting in Pending Developer Release. A phased release starts its 7 days; otherwise it goes to everyone.
+- **Google Play:** Play's API can't publish a release held by managed publishing. Press **Publish changes** in Play Console's Publishing overview (or have a browser script press it); `go-live` waits until Play reports it published.
+
+It exits non-zero if the wait runs out, naming the stores that weren't live yet.
+
+| Flag                                     | Default | What                                              |
+| ---------------------------------------- | ------- | ------------------------------------------------- |
+| `--dry-run`                              | off     | Show what it would release, and release nothing   |
+| `--yes`                                  | off     | Release without asking                            |
+| `--platform ios` or `--platform android` | both    | One store only                                    |
+| `--no-wait`                              | off     | Release and stop, without waiting until it's live |
+| `--wait-minutes <n>`                     | 60      | How long to wait until it's live                  |
 
 ## screenshots
 

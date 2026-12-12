@@ -114,13 +114,17 @@ export const SUPPORT: ReadonlyArray<Area> = [
         apple: ['yes', '`review.demoAccount*`'],
         play: ['no', 'App access in Play Console'],
       },
-      { name: 'Submit for review', apple: 'no', play: 'no' },
+      {
+        name: 'Submit for review',
+        apple: ['yes', '`submit-review`'],
+        play: ['yes', '`submit-review`'],
+      },
       { name: 'Messages with App Review', apple: 'no', play: 'none' },
     ],
   },
   {
     title: 'Versions, builds and releases',
-    how: 'Commands `release` and `ship`; the release-state pieces are in the library.',
+    how: 'Commands `release`, `ship`, `submit-review`, `status` and `go-live`, and the same pieces in the library.',
     features: [
       {
         name: 'Create the next version',
@@ -138,21 +142,25 @@ export const SUPPORT: ReadonlyArray<Area> = [
         apple: ['no', 'TestFlight'],
         play: ['yes', 'internal track'],
       },
-      { name: 'Promote to production', apple: 'none', play: 'no' },
+      {
+        name: 'Promote to production',
+        apple: 'none',
+        play: ['yes', '`submit-review`, full or staged (`--rollout`)'],
+      },
       {
         name: 'Read review and release state',
-        apple: ['yes', 'library: `readAppleReleaseState`'],
-        play: ['yes', 'library: `readPlayReleaseState`'],
+        apple: ['yes', '`status`'],
+        play: ['yes', '`status`'],
       },
       {
         name: 'Release an approved version',
-        apple: ['yes', 'library: `releaseApprovedAppleVersion`'],
+        apple: ['yes', '`go-live`'],
         play: ['no', 'no API: Publish changes in Play Console'],
       },
       {
         name: 'Wait until a version is live',
-        apple: ['yes', 'library: `waitUntilLive`'],
-        play: ['yes', 'library: `waitUntilLive`'],
+        apple: ['yes', '`go-live`'],
+        play: ['yes', '`go-live`'],
       },
       {
         name: 'Phased release / staged rollout',

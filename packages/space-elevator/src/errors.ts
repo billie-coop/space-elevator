@@ -80,3 +80,12 @@ export class LiveWaitTimeout extends Data.TaggedError('LiveWaitTimeout')<{
   readonly waiting: ReadonlyArray<StoreName>;
   readonly message: string;
 }> {}
+
+/** A version can't go to review yet: no build, no What's New, and so on. Raised before anything is sent. */
+export class NotReadyForReview extends Data.TaggedError('NotReadyForReview')<{
+  readonly store: StoreName;
+  readonly versionString: string;
+  /** Each thing that isn't ready, in words. */
+  readonly problems: ReadonlyArray<string>;
+  readonly message: string;
+}> {}
