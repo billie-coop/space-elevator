@@ -5,7 +5,7 @@
     "": {
       "name": "space-elevator-monorepo",
       "devDependencies": {
-        "@billie-coop/charlotte": "0.1.0",
+        "@billie-coop/charlotte": "0.2.0",
         "@effect/tsgo": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
@@ -63,7 +63,7 @@
 
     "@babel/runtime": ["@babel/runtime@7.29.15", "", {}, "sha512-304gsbbGVmQc+cNGHzwHBlqepYdWLKj3VXCQBGt/EGcV7PUPfKI7kAUNW1FZEOCwlQiLvQjg1JEaAlRQ616h+Q=="],
 
-    "@billie-coop/charlotte": ["@billie-coop/charlotte@0.1.0", "", { "dependencies": { "@effect/platform-node": "4.1.6", "effect": "4.1.6" }, "bin": { "charlotte": "dist/cli.js" } }, "sha512-qMUg6TJn4DfSKTsOHZSO1KeK8x4W7KknBFghS5Rxa98tiw1gigfJzN2W9fkUqXE88+4oibhh2PovY77xWoiTIA=="],
+    "@billie-coop/charlotte": ["@billie-coop/charlotte@0.2.0", "", { "dependencies": { "@effect/platform-node": "4.1.6", "effect": "4.1.6" }, "bin": { "charlotte": "dist/cli.js", "charlotte-npm": "dist/npm-cli.js", "charlotte-github": "dist/github-cli.js" } }, "sha512-QFMGBW1DRKubjXTe+t7Xj0AauuD+1n5c0wxKzloapSsadQ4HzUImorubziwiOP0sgnRYraKJ5phBzzsePN9aHw=="],
 
     "@billie-coop/space-elevator": ["@billie-coop/space-elevator@workspace:packages/space-elevator"],
 
