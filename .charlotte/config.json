@@ -1,6 +1,7 @@
 {
   "release": {
-    "command": ["npx", "--no-install", "charlotte-github", "release"]
+    "command": ["npx", "--no-install", "charlotte-github", "release"],
+    "dryRun": "command"
   },
   "products": {
     "space-elevator": {
