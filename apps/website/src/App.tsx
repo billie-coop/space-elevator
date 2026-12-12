@@ -89,12 +89,13 @@ function Footer() {
         <a href={`${REPO}/blob/main/LICENSE`}>MIT</a>
       </p>
       <nav aria-label="Billie co-op projects">
-        <a href="https://billie-coop.github.io/seaq/">seaq</a>
-        <a href="https://billie-coop.github.io/serenity-now/">serenity-now</a>
-        <a href="https://billie-coop.github.io/hereabouts/">hereabouts</a>
+        <a href="https://billie-coop.github.io/charlotte/">charlotte</a>
         <a href="https://billie-coop.github.io/space-elevator/" aria-current="true">
           space-elevator
         </a>
+        <a href="https://billie-coop.github.io/serenity-now/">serenity-now</a>
+        <a href="https://billie-coop.github.io/hereabouts/">hereabouts</a>
+        <a href="https://billie-coop.github.io/seaq/">seaq</a>
       </nav>
     </footer>
   );

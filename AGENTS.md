@@ -12,7 +12,7 @@ App Store and Google Play listings kept as files, published as `@billie-coop/spa
 
 ## Commands
 
-mise pins Node and Bun (`mise.toml`); Bun installs and runs scripts.
+mise pins Node and Bun (`mise.toml`); Bun installs and runs scripts. Run Bun through mise (mise activated in your shell, or `mise x -- bun …`): a global Bun can be the wrong version.
 
 ```bash
 bun install
