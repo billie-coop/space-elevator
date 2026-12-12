@@ -5,9 +5,9 @@ exact = true
 minimumReleaseAge = 1209600
 # Effect is pinned on purpose (4.1.6, the version every Billie Co-op repo
 # uses); it and the undici and ws releases it requires can be newer than two
-# weeks. charlotte, Billie Co-op's own release tool, is excepted too, so a
-# release of it can be picked up the day it's out.
+# weeks.
 minimumReleaseAgeExcludes = [
+  # charlotte is our own release tool, so we take its releases the day they're out.
   "@billie-coop/charlotte",
   "effect",
   "@effect/platform-node",
