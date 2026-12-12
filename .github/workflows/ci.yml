@@ -66,6 +66,6 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Check change files
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: bun run charlotte check --base "origin/$BASE_REF" --summary "$GITHUB_STEP_SUMMARY"
+        uses: billie-coop/charlotte/packages/charlotte/src/github/check@v0.2.0
+        with:
+          charlotte: bun run charlotte

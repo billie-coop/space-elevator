@@ -5,9 +5,8 @@ run-name: Deploy docs ${{ inputs.ref }}
 # release tag, and deploys them to GitHub Pages at
 # https://billie-coop.github.io/space-elevator/.
 #
-# charlotte runs this through its `docs` deploy target
-# (.github/scripts/deploy-docs.sh), from the Release workflow, so the docs
-# match the newest release on npm and charlotte records what's live. Run it by
+# charlotte runs this through its `docs` deploy target (charlotte-github
+# run-workflow), from the Release workflow, so the docs match the newest release on npm and charlotte records what's live. Run it by
 # hand only through `bun run charlotte deploy space-elevator production --target docs`.
 #
 # GitHub Pages serves public repos only on the Free plan, so this deploys once
