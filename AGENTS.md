@@ -8,6 +8,7 @@ App Store and Google Play listings kept as files, published as `@billie-coop/spa
 - `examples/my-app`: example listings for both stores.
 - `apps/website`: the docs site (Vite, React, Tailwind) and its TypeDoc API reference, deployed to GitHub Pages by `docs.yml`. Pages are Markdown in `apps/website/src/docs`; change them with the CLI or the listing schema, and `src/docs.test.ts` fails when a command, flag, field or device folder is missing.
 - The support chart (what space-elevator does on each store) is data in `apps/website/src/support.ts`. When a feature lands, change it there and run `bun run support`, which writes it into the package README and the Store support page; `docs.test.ts` fails while either is stale.
+- `.charlotte/`: the release config, change files and deploy records for [charlotte](https://github.com/billie-coop/charlotte), which releases the package.
 
 ## Commands
 
@@ -22,6 +23,7 @@ bun run test        # vp test (Vitest, on Node)
 bun run build       # vp pack: dist/index.js, dist/cli.js and types; the docs site and API reference
 bun run dev         # the docs site on localhost:5419
 bun run support     # write the support chart from apps/website/src/support.ts
+bun run charlotte status   # the version, the next release and the pending change files
 ```
 
 Try the CLI without credentials: `node packages/space-elevator/dist/cli.js doctor examples/my-app`.
@@ -30,7 +32,14 @@ Try the CLI without credentials: `node packages/space-elevator/dist/cli.js docto
 
 - Use Effect's own modules (Schema, Schedule, Duration, Clock, Config) over hand-written versions.
 - Tests are offline: they swap in `HttpClientTest` and use `TestClock` for anything timed. Import from `vite-plus/test`, not `vitest`.
-- `bunfig.toml` pins exact versions and only installs releases at least 14 days old. Effect (pinned at 4.1.6, like every Billie Co-op repo) is excepted, with the undici and ws versions it needs.
+- `bunfig.toml` pins exact versions and only installs releases at least 14 days old. Effect (pinned at 4.1.6, like every Billie Co-op repo) is excepted, with the undici and ws versions it needs, and so is charlotte.
 - No secrets, real app ids or bundle ids in fixtures; use `com.example.*` and `example.com`.
 - The repo will be public: commits and PRs carry no internal names or links.
-- Releases run from `.github/workflows/release.yml` by hand.
+
+## Releasing
+
+[charlotte](https://github.com/billie-coop/charlotte) (`@billie-coop/charlotte`, a devDependency) releases the package, the way charlotte releases itself.
+
+- A pull request that changes `packages/space-elevator` adds a change file: `bun run charlotte add space-elevator:patch --note "…"` (`minor`, `major`, or `none` for a change users won't notice). The note is what users read in `CHANGELOG.md` and the GitHub release. CI's Change files check fails without one.
+- No version-bump pull request: run the Release workflow (`release.yml`) by hand from `main`, once as a dry run (the default), then with dry run unticked. It runs `verify`, then `charlotte version` (package version, `CHANGELOG.md`, change files used up), `charlotte commit` and `charlotte push` (the release commit and its `v<version>` tag on main), `charlotte release` (the GitHub release), and deploys the release to its two targets.
+- Targets, in `.charlotte/config.json`: `npm` (`.github/scripts/publish-npm.sh`: packs, tries the tarball, publishes with npm trusted publishing and provenance; pre-releases to `next`) and `docs` (`.github/scripts/deploy-docs.sh`: runs `docs.yml` at the tag and waits). The docs deploy with each release, so they match what's on npm; a docs-only change goes live with the next release. charlotte records each deploy in `.charlotte/deploys/space-elevator.json` on main; deploy only through `charlotte deploy`, or the record goes stale.

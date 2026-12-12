@@ -11,6 +11,7 @@ Docs: [billie-coop.github.io/space-elevator](https://billie-coop.github.io/space
 - `packages/space-elevator`: the published `@billie-coop/space-elevator` package. `skills/space-elevator` in it is the agent skill that ships with it.
 - `examples/my-app`: an app folder with example listings for both stores.
 - `apps/website`: the docs site and its TypeDoc API reference, deployed to GitHub Pages.
+- `.charlotte/`: releases run through [charlotte](https://github.com/billie-coop/charlotte). Pull requests carry change files, and the Release workflow runs charlotte to cut the version, publish to npm and deploy the docs.
 
 ## Development
 
