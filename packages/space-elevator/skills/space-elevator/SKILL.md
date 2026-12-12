@@ -1,6 +1,6 @@
 ---
 name: space-elevator
-description: App Store Connect and Google Play Console work from the command line with space-elevator, instead of driving a browser. Store listings and metadata (name, subtitle, description, keywords, promotional text, URLs, categories, copyright), screenshots, App Review notes and contact details, demo account, What's New and Play release notes, price, availability, age rating, content rights, creating the next App Store version and attaching the build, staging a release up to Submit for Review, and reading and replying to customer reviews and ratings. Use whenever a task mentions App Store Connect, Play Console, a store listing, store metadata, store screenshots, review notes, What's New, release notes, a new store version, submitting for review, app reviews, ratings or replying to a review, before opening the console in a browser.
+description: App Store Connect and Google Play Console work from the command line with space-elevator, instead of driving a browser. Store listings and metadata (name, subtitle, description, keywords, promotional text, URLs, categories, copyright), screenshots, App Review notes and contact details, demo account, What's New and Play release notes, price, availability, age rating, content rights, creating the next App Store version and attaching the build, staging a release, submitting it for review on both stores, checking review status, releasing an approved version, and reading and replying to customer reviews and ratings. Use whenever a task mentions App Store Connect, Play Console, a store listing, store metadata, store screenshots, review notes, What's New, release notes, a new store version, submitting for review, app reviews, ratings or replying to a review, before opening the console in a browser.
 ---
 
 # Store work with space-elevator
@@ -29,13 +29,16 @@ Use the browser only for what's under "What it doesn't cover" below.
 | Reviews and ratings                                                                                                                                     | `reviews` (each review with its id; `--history-months 2` for Play reviews older than a week; `--json` for scripts), `stats` |
 | Replying to a review                                                                                                                                    | `reply --store apple\|google --review <id> --text "…"`, after the person's go (below)                                       |
 | Which apps the account has                                                                                                                              | `apps`                                                                                                                      |
+| Submit for Review (App Store) and sending the production release to review (Play)                                                                       | `submit-review`, after the person's go (below). The App Store version is set to release manually                            |
+| Where a version stands with review                                                                                                                      | `status` (`--json` for scripts)                                                                                             |
+| Releasing an approved version, and waiting until it's live                                                                                              | `go-live`, after the person's go. On Play it can only wait: Publish changes stays in Play Console                           |
 
 Field lengths are checked when the files load, so an over-long subtitle fails before anything is sent. A field left out of a file is left alone on the store: push never deletes.
 
 ## How to write
 
 1. Edit the files on a branch, the way the repo makes changes.
-2. Run the write with `--dry-run` (`push`, `upload`, `release` and `ship` all take it). It prints a field-by-field plan and writes nothing. Check the plan shows only what the task meant to change. If it shows more, the store has drifted from the files: run `pull` and sort out the difference before writing.
+2. Run the write with `--dry-run` (`push`, `upload`, `release`, `ship`, `submit-review` and `go-live` all take it). It prints a field-by-field plan and writes nothing. Check the plan shows only what the task meant to change. If it shows more, the store has drifted from the files: run `pull` and sort out the difference before writing.
 3. Show the person you work for the plan and get their go before the real write. A repo or runbook may settle this already; follow it.
 4. Write: the same command without `--dry-run`. It asks you to type `push`; `--yes` skips the question once you have the go. `release` doesn't ask, so its dry run is the only check before it writes.
 5. Afterwards, `pull` should leave `git diff` empty for the fields you pushed.
@@ -46,7 +49,7 @@ A reply is public, under the review, and can't be taken back from here. Draft it
 
 ## What it doesn't cover: the console, in a browser
 
-- The final Submit for Review (or Add for Review) button. space-elevator stops just before it.
+- Publish changes on Google Play, for a release held by managed publishing (`go-live` waits for it), and turning managed publishing on.
 - Messages to App Review: replying to a rejection in App Review's thread, and attaching a screen recording.
 - App Privacy (Apple's privacy labels), and Play's category, Data safety form and content rating questionnaire.
 - In-app purchases and subscriptions, TestFlight, custom product pages and custom store listings, In-App Events, analytics, agreements, tax and banking, and creating a new app record.

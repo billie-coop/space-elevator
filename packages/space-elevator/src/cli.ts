@@ -19,6 +19,7 @@ import {
   showChange,
   trim,
 } from './cli/shared';
+import { reviewCommands } from './cli/review';
 import { appsCommand, replyCommand, reviewsCommand } from './cli/reviews';
 import { DEFAULT_WAIT_MINUTES, PLATFORMS, shipProgram } from './cli/ship';
 import { AscClient } from './clients/AscClient';
@@ -59,7 +60,9 @@ import type { StoreWorkspace } from './schema/store-config';
  * doctor) write nothing; `pull` overwrites the app's stores/ metadata.json with
  * the live listings; `push` and `upload` write local copy and images to both
  * stores; `release` stages the next store release up to the submit-for-review
- * gate; `ship` does release, push and upload as one confirmed plan.
+ * gate; `ship` does release, push and upload as one confirmed plan;
+ * `submit-review` sends it to review, `status` follows it, and `go-live`
+ * releases it once approved.
  */
 
 const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
@@ -167,7 +170,7 @@ const pushProgram = (args: {
         `\n🍎 pushed ${[...r.locales, ...r.fields].join(', ')} → version ${r.versionString}`,
       );
       for (const c of r.created) console.log(`   created ${c.resource} ${c.locale} (${c.id})`);
-      console.log('   → next (manual): ASC → Submit for Review');
+      console.log('   → next: `space-elevator submit-review`');
     }
     if (play) {
       const r = yield* applyPlay(play);
@@ -448,7 +451,7 @@ const releaseProgram = (args: { readonly appDir: string; readonly dryRun: boolea
           ? `   what's-new written: ${r.whatsNewLocales.join(', ')}`
           : "   ⚠️  no what's-new in stores/ios/metadata.json (nothing written)",
       );
-      console.log('   → next (manual): ASC → Submit for Review');
+      console.log('   → next: `space-elevator submit-review`');
     } else console.log('🍎 Apple: ⏭️  creds/ios config absent');
 
     if (hasGoogleCreds() && ws.android) {
@@ -456,9 +459,7 @@ const releaseProgram = (args: { readonly appDir: string; readonly dryRun: boolea
       printPlayReleaseNotes(
         yield* releaseGoogle({ android: ws.android, ...(versionCode ? { versionCode } : {}) }),
       );
-      console.log(
-        '   → next (manual): Play Console → promote internal → production + Submit for Review',
-      );
+      console.log('   → next: `space-elevator submit-review`');
     } else console.log('\n🤖 Play: ⏭️  creds/android config absent');
   });
 
@@ -535,6 +536,7 @@ const cli = Command.make('space-elevator').pipe(
         'Release, push, wait for the build and upload, as one confirmed plan',
       ),
     ),
+    ...reviewCommands(guarded),
   ]),
 );
 

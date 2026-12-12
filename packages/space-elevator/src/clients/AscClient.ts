@@ -87,6 +87,65 @@ export interface AscBuild {
   readonly processingState?: string;
 }
 
+const BuildDetailResponse = Schema.Struct({
+  data: Schema.Struct({
+    id: Schema.String,
+    attributes: Schema.Struct({
+      version: Schema.optional(Schema.NullOr(Schema.String)),
+      processingState: Schema.optional(Schema.NullOr(Schema.String)),
+      usesNonExemptEncryption: Schema.optional(Schema.NullOr(Schema.Boolean)),
+    }),
+  }),
+});
+/** A build with its export compliance answer. */
+export interface AscBuildDetail extends AscBuild {
+  /** Undefined until export compliance is answered (Info.plist or App Store Connect). */
+  readonly usesNonExemptEncryption?: boolean;
+}
+
+const ReviewSubmission = Schema.Struct({
+  id: Schema.String,
+  attributes: Schema.optional(
+    Schema.Struct({
+      state: Schema.optional(Schema.NullOr(Schema.String)),
+      platform: Schema.optional(Schema.NullOr(Schema.String)),
+    }),
+  ),
+});
+const ReviewSubmissionsResponse = Schema.Struct({ data: Schema.Array(ReviewSubmission) });
+const ReviewSubmissionResponse = Schema.Struct({ data: ReviewSubmission });
+const ReviewSubmissionItemsResponse = Schema.Struct({
+  data: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      relationships: Schema.optional(
+        Schema.Struct({
+          appStoreVersion: Schema.optional(
+            Schema.Struct({
+              data: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String }))),
+            }),
+          ),
+        }),
+      ),
+    }),
+  ),
+});
+/** Review submission states that are still open: being put together, waiting, in review, or rejected. */
+export const OPEN_REVIEW_SUBMISSION_STATES = [
+  'READY_FOR_REVIEW',
+  'WAITING_FOR_REVIEW',
+  'IN_REVIEW',
+  'UNRESOLVED_ISSUES',
+] as const;
+/** What goes to App Review together. An app has at most one open submission per platform. */
+export interface AscReviewSubmission {
+  readonly id: string;
+  /** READY_FOR_REVIEW | WAITING_FOR_REVIEW | IN_REVIEW | UNRESOLVED_ISSUES | CANCELING | COMPLETING | COMPLETE */
+  readonly state?: string;
+  /** The App Store versions among its items. */
+  readonly appStoreVersionIds: ReadonlyArray<string>;
+}
+
 const reviewAttr = Schema.optional(Schema.NullOr(Schema.String));
 const ReviewDetailResponse = Schema.Struct({
   data: Schema.Struct({
@@ -484,6 +543,25 @@ export class AscClient extends Context.Service<
      * manual release). It goes on sale, or starts its phased release.
      */
     readonly releaseVersion: (appStoreVersionId: string) => Effect.Effect<void, StoreError>;
+    /** One build, with its processing state and export compliance answer. */
+    readonly getBuild: (buildId: string) => Effect.Effect<AscBuildDetail, StoreError>;
+    /** The app's open iOS review submissions (see {@link OPEN_REVIEW_SUBMISSION_STATES}), with their versions. */
+    readonly listOpenReviewSubmissions: (
+      appId: string,
+    ) => Effect.Effect<ReadonlyArray<AscReviewSubmission>, StoreError>;
+    /** Start an iOS review submission; nothing goes to App Review until it's submitted. */
+    readonly createReviewSubmission: (
+      appId: string,
+    ) => Effect.Effect<AscReviewSubmission, StoreError>;
+    /** Add an App Store version to a review submission. */
+    readonly addReviewSubmissionItem: (input: {
+      readonly reviewSubmissionId: string;
+      readonly appStoreVersionId: string;
+    }) => Effect.Effect<void, StoreError>;
+    /** Send a review submission to App Review. */
+    readonly submitReviewSubmission: (
+      reviewSubmissionId: string,
+    ) => Effect.Effect<void, StoreError>;
     readonly getVersionBuildId: (
       appStoreVersionId: string,
     ) => Effect.Effect<string | undefined, StoreError>;
@@ -595,6 +673,8 @@ export class AscClient extends Context.Service<
 export interface AppStoreVersionAttributes {
   readonly versionString?: string;
   readonly copyright?: string;
+  /** MANUAL holds an approved version for a release request; AFTER_APPROVAL releases it at once. */
+  readonly releaseType?: 'MANUAL' | 'AFTER_APPROVAL';
 }
 
 /** App Review's contact, demo account and notes for one version. */
@@ -950,6 +1030,87 @@ export const AscClientLive = Layer.effect(
             relationships: {
               appStoreVersion: { data: { type: 'appStoreVersions', id: appStoreVersionId } },
             },
+          },
+        }),
+
+      getBuild: (buildId: string) =>
+        getDecoded(
+          `/v1/builds/${buildId}?fields[builds]=version,processingState,usesNonExemptEncryption`,
+          BuildDetailResponse,
+        ).pipe(
+          Effect.map(({ data }): AscBuildDetail => ({
+            id: data.id,
+            ...(data.attributes.version ? { buildNumber: data.attributes.version } : {}),
+            ...(data.attributes.processingState
+              ? { processingState: data.attributes.processingState }
+              : {}),
+            ...(data.attributes.usesNonExemptEncryption != null
+              ? { usesNonExemptEncryption: data.attributes.usesNonExemptEncryption }
+              : {}),
+          })),
+        ),
+
+      listOpenReviewSubmissions: (appId: string) =>
+        Effect.gen(function* () {
+          const submissions = yield* getDecoded(
+            `/v1/apps/${appId}/reviewSubmissions?filter[platform]=IOS&filter[state]=${OPEN_REVIEW_SUBMISSION_STATES.join(',')}&limit=20`,
+            ReviewSubmissionsResponse,
+          );
+          const out: Array<AscReviewSubmission> = [];
+          for (const submission of submissions.data) {
+            const items = yield* getDecoded(
+              `/v1/reviewSubmissions/${submission.id}/items?include=appStoreVersion&fields[appStoreVersions]=versionString&limit=50`,
+              ReviewSubmissionItemsResponse,
+            );
+            out.push({
+              id: submission.id,
+              ...(submission.attributes?.state ? { state: submission.attributes.state } : {}),
+              appStoreVersionIds: items.data.flatMap((item) => {
+                const id = item.relationships?.appStoreVersion?.data?.id;
+                return id ? [id] : [];
+              }),
+            });
+          }
+          return out;
+        }),
+
+      createReviewSubmission: (appId: string) =>
+        sendDecoded(
+          'POST',
+          '/v1/reviewSubmissions',
+          {
+            data: {
+              type: 'reviewSubmissions',
+              attributes: { platform: 'IOS' },
+              relationships: { app: { data: { type: 'apps', id: appId } } },
+            },
+          },
+          ReviewSubmissionResponse,
+        ).pipe(
+          Effect.map(({ data }) => ({
+            id: data.id,
+            ...(data.attributes?.state ? { state: data.attributes.state } : {}),
+            appStoreVersionIds: [],
+          })),
+        ),
+
+      addReviewSubmissionItem: ({ reviewSubmissionId, appStoreVersionId }) =>
+        sendOk('POST', '/v1/reviewSubmissionItems', {
+          data: {
+            type: 'reviewSubmissionItems',
+            relationships: {
+              reviewSubmission: { data: { type: 'reviewSubmissions', id: reviewSubmissionId } },
+              appStoreVersion: { data: { type: 'appStoreVersions', id: appStoreVersionId } },
+            },
+          },
+        }),
+
+      submitReviewSubmission: (reviewSubmissionId: string) =>
+        sendOk('PATCH', `/v1/reviewSubmissions/${reviewSubmissionId}`, {
+          data: {
+            type: 'reviewSubmissions',
+            id: reviewSubmissionId,
+            attributes: { submitted: true },
           },
         }),
 

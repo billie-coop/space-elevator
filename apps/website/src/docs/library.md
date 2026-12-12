@@ -41,15 +41,17 @@ The [API reference](api/index.html) lists every export with its types.
 
 ## Releasing an approved version
 
-There's no command for taking a version live once both stores have approved it, because the stores don't allow the same thing. These pieces let you build one that fits your release.
+The [`submit-review`](#commands/submit-review), [`status`](#commands/status) and [`go-live`](#commands/go-live) commands are built on these pieces. Use them to build a release flow of your own.
 
-| Export                        | What                                                                                                                                                                                                                 |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readAppleReleaseState`       | Where the App Store version (`ios`, `versionString`) stands, with its `releaseType` and phased release. Read-only                                                                                                    |
-| `readPlayReleaseState`        | Where the Play release stands on a `track` (`production` by default), matched by `versionCode`, else by the version in the release's name. Read-only                                                                 |
-| `releaseApprovedAppleVersion` | Releases the App Store version if it's approved; does nothing if it's already live; fails with `VersionNotApproved` otherwise, having sent nothing                                                                   |
-| `waitUntilLive`               | Polls every `interval` until the version is live on each store given (`ios`, `android`, or both). Fails at once with `VersionNotApproved` if a store hasn't passed review, or with `LiveWaitTimeout` after `timeout` |
-| `passedReview`                | True for the statuses `approved` and `live`                                                                                                                                                                          |
+| Export                                          | What                                                                                                                                                                                                                 |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readAppleReleaseState`                         | Where the App Store version (`ios`, `versionString`) stands, with its `releaseType` and phased release. Read-only                                                                                                    |
+| `readPlayReleaseState`                          | Where the Play release stands on a `track` (`production` by default), matched by `versionCode`, else by the version in the release's name. Read-only                                                                 |
+| `releaseApprovedAppleVersion`                   | Releases the App Store version if it's approved; does nothing if it's already live; fails with `VersionNotApproved` otherwise, having sent nothing                                                                   |
+| `waitUntilLive`                                 | Polls every `interval` until the version is live on each store given (`ios`, `android`, or both). Fails at once with `VersionNotApproved` if a store hasn't passed review, or with `LiveWaitTimeout` after `timeout` |
+| `passedReview`                                  | True for the statuses `approved` and `live`                                                                                                                                                                          |
+| `planAppleSubmitReview`, `planPlaySubmitReview` | What submitting for review would do, and the `problems` that stop it (empty when it's ready). Read-only                                                                                                              |
+| `submitAppleForReview`, `submitPlayForReview`   | Submit a plan; fail with `NotReadyForReview` if it has problems, having sent nothing; do nothing if it's already in review                                                                                           |
 
 Each state has a `status`: `approved` (passed review, waiting to be released), `live`, `not-reviewed`, `rejected` or `missing`. Each also has the store's own `state`, as `describeReleaseState` prints it.
 
@@ -60,7 +62,7 @@ What each store allows:
 
 ### Build your own command
 
-A `go-live` script that refuses unless both stores have approved the version, releases it on the App Store, and waits for Google Play:
+A script like the `go-live` command, that refuses unless both stores have approved the version, releases it on the App Store, and waits for Google Play:
 
 ```ts
 import { Data, Duration, Effect } from 'effect';
@@ -121,6 +123,7 @@ Every operation is an Effect with typed errors, so a failure says what went wron
 - `HttpError`: the request didn't get an answer. It has the `method` and `url`.
 - `VersionNotApproved`: a store hasn't approved the version, so it wasn't released or waited for. It has the `store` and the `status`.
 - `LiveWaitTimeout`: `waitUntilLive` ran out of time. `waiting` lists the stores that still weren't live.
+- `NotReadyForReview`: a version isn't ready to submit for review. It has the `store` and the `problems`.
 
 ```ts
 const safe = program.pipe(

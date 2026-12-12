@@ -6,9 +6,9 @@ import type { AppleStoreConfig, PlayStoreConfig } from '../schema/store-config';
 import { resolveAppId } from './release';
 
 /**
- * Library pieces for taking a version live once the stores have approved it.
- * There's no command for this: build your own on top (see the docs' Library
- * page), so the step that differs per store stays yours.
+ * Pieces for taking a version live once the stores have approved it. The
+ * `status` and `go-live` commands are built on them; the docs' Library page
+ * shows how to build your own.
  *
  *   App Store: a version approved with a manual release waits in
  *              PENDING_DEVELOPER_RELEASE. {@link releaseApprovedAppleVersion}

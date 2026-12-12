@@ -15,12 +15,14 @@ Docs: [billie-coop.github.io/space-elevator](https://billie-coop.github.io/space
 - `upload` uploads screenshots from folders, skipping sets that already match.
 - `release` stages the next version: creates or reuses the App Store version, attaches the build and writes What's New. On Google Play it sets the release notes on the draft internal release.
 - `ship` does `release`, `push` and `upload` as one plan, waiting for App Store Connect to process the build.
-- The library reads where a version stands with each store's review, releases an approved App Store version, and waits until a version is live, for building your own release command.
+- `submit-review` sends the staged version to review: on the App Store as a manual release, and on Google Play as the production release with its notes. It refuses, sending nothing, when the build or listing isn't ready.
+- `status` shows where the version stands with each store's review. `go-live` releases the approved App Store version and waits until it's live on both stores; Google Play's API can't publish a release held by managed publishing, so that stays Publish changes in Play Console, and `go-live` waits for it.
+- The library has the same pieces, for building your own release command.
 - `reviews` and `stats` read customer reviews and ratings from both stores. `reviews --json` prints them for scripts, including the Play reviews older than its API's last week (`--history-months`).
 - `reply` posts a developer reply to a review on either store, after showing it. `apps` lists the apps on App Store Connect.
 - `fetch` checks the credentials and lists what each store has, and `screenshots` counts the live screenshots on each store.
 
-It stops before Submit for Review: that stays a step you take in App Store Connect and Play Console. It doesn't build, sign or upload builds.
+It doesn't build, sign or upload builds: upload with `eas submit` or the store's own tools.
 
 ## Store support
 
@@ -90,24 +92,24 @@ Image folders per locale and device, uploaded by `upload` when they differ from 
 | Review notes              | ✅ `review.notes`        | —                             |
 | Review contact            | ✅ `review.contact*`     | —                             |
 | Demo account / app access | ✅ `review.demoAccount*` | ❌ App access in Play Console |
-| Submit for review         | ❌                       | ❌                            |
+| Submit for review         | ✅ `submit-review`       | ✅ `submit-review`            |
 | Messages with App Review  | ❌                       | —                             |
 
 ### Versions, builds and releases
 
-Commands `release` and `ship`; the release-state pieces are in the library.
+Commands `release`, `ship`, `submit-review`, `status` and `go-live`, and the same pieces in the library.
 
-| Feature                         | App Store                                 | Google Play                                |
-| ------------------------------- | ----------------------------------------- | ------------------------------------------ |
-| Create the next version         | ✅ `release`                              | — releases live on tracks                  |
-| Attach the build                | ✅ `release`                              | — uploading the build makes the release    |
-| Build and upload builds         | ❌                                        | ❌                                         |
-| Testing release notes           | ❌ TestFlight                             | ✅ internal track                          |
-| Promote to production           | —                                         | ❌                                         |
-| Read review and release state   | ✅ library: `readAppleReleaseState`       | ✅ library: `readPlayReleaseState`         |
-| Release an approved version     | ✅ library: `releaseApprovedAppleVersion` | ❌ no API: Publish changes in Play Console |
-| Wait until a version is live    | ✅ library: `waitUntilLive`               | ✅ library: `waitUntilLive`                |
-| Phased release / staged rollout | ❌ reads it, doesn't set it               | ❌                                         |
+| Feature                         | App Store                   | Google Play                                      |
+| ------------------------------- | --------------------------- | ------------------------------------------------ |
+| Create the next version         | ✅ `release`                | — releases live on tracks                        |
+| Attach the build                | ✅ `release`                | — uploading the build makes the release          |
+| Build and upload builds         | ❌                          | ❌                                               |
+| Testing release notes           | ❌ TestFlight               | ✅ internal track                                |
+| Promote to production           | —                           | ✅ `submit-review`, full or staged (`--rollout`) |
+| Read review and release state   | ✅ `status`                 | ✅ `status`                                      |
+| Release an approved version     | ✅ `go-live`                | ❌ no API: Publish changes in Play Console       |
+| Wait until a version is live    | ✅ `go-live`                | ✅ `go-live`                                     |
+| Phased release / staged rollout | ❌ reads it, doesn't set it | ❌                                               |
 
 ### Reviews and ratings
 

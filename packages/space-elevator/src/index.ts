@@ -21,6 +21,7 @@ export * from './ops/release-state';
 export * from './ops/review-report';
 export * from './ops/reviews';
 export * from './ops/screenshots-live';
+export * from './ops/submit-review';
 export * from './schema/load';
 export * from './schema/screenshots';
 export * from './schema/store-config';

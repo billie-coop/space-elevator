@@ -71,7 +71,7 @@ jobs:
 
 `ship` waits up to 45 minutes for App Store Connect to process the build (`--wait-minutes` changes it), so give the job time. If the wait runs out, run the workflow again: each step re-reads the live state.
 
-It still stops before Submit for Review.
+Submitting for review and going live are separate steps: add `npx space-elevator submit-review --yes` as a later job, or run it yourself once you've checked the release.
 
 ## Tips
 

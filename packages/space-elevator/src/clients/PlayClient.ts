@@ -78,6 +78,44 @@ export interface PlayReleaseLifecycle {
   readonly versionCodes: ReadonlyArray<string>;
 }
 
+const TrackReleaseSchema = Schema.Struct({
+  name: Schema.optional(Schema.NullOr(Schema.String)),
+  status: Schema.optional(Schema.NullOr(Schema.String)),
+  versionCodes: Schema.optional(Schema.NullOr(Schema.Array(Schema.String))),
+  userFraction: Schema.optional(Schema.NullOr(Schema.Finite)),
+  releaseNotes: Schema.optional(
+    Schema.NullOr(Schema.Array(Schema.Struct({ language: Schema.String, text: Schema.String }))),
+  ),
+});
+const TracksResponse = Schema.Struct({
+  tracks: Schema.optional(
+    Schema.NullOr(
+      Schema.Array(
+        Schema.Struct({
+          track: Schema.String,
+          releases: Schema.optional(Schema.NullOr(Schema.Array(TrackReleaseSchema))),
+        }),
+      ),
+    ),
+  ),
+});
+
+/** A release on a track as an edit sees it (no review state: see {@link PlayReleaseLifecycle}). */
+export interface PlayTrackRelease {
+  readonly name?: string;
+  /** draft | inProgress | halted | completed */
+  readonly status?: string;
+  readonly versionCodes: ReadonlyArray<string>;
+  /** The share of users a staged (inProgress) rollout reaches, 0 to 1. */
+  readonly userFraction?: number;
+  readonly releaseNotes?: ReadonlyArray<PlayReleaseNote>;
+}
+
+export interface PlayTrack {
+  readonly track: string;
+  readonly releases: ReadonlyArray<PlayTrackRelease>;
+}
+
 const Details = Schema.Struct({
   defaultLanguage: Schema.optional(Schema.NullOr(Schema.String)),
   contactEmail: Schema.optional(Schema.NullOr(Schema.String)),
@@ -186,6 +224,20 @@ export class PlayClient extends Context.Service<
       readonly packageName: string;
       readonly track: string;
     }) => Effect.Effect<ReadonlyArray<PlayReleaseLifecycle>, StoreError>;
+    /** Every track with its releases, read in one abandoned edit. */
+    readonly listTracks: (
+      packageName: string,
+    ) => Effect.Effect<ReadonlyArray<PlayTrack>, StoreError>;
+    /**
+     * Make `release` the track's only release, in one edit, then commit. On
+     * production that sends it to review, with every other pending change;
+     * Play cancels a review already running and sends it all again.
+     */
+    readonly setTrackRelease: (input: {
+      readonly packageName: string;
+      readonly track: string;
+      readonly release: PlayTrackRelease;
+    }) => Effect.Effect<void, StoreError>;
     readonly getDetails: (packageName: string) => Effect.Effect<PlayDetails, StoreError>;
     readonly getImages: (
       packageName: string,
@@ -366,6 +418,54 @@ export const PlayClientLive = Layer.effect(
               a.versionCode == null ? [] : [String(a.versionCode)],
             ),
           }));
+        }),
+
+      listTracks: (packageName: string) =>
+        Effect.gen(function* () {
+          const base = `${PLAY_BASE_URL}/applications/${packageName}/edits`;
+          const insertRes = yield* authedRequest({ method: 'POST', url: base });
+          const edit = yield* decodeJson({
+            store: 'google',
+            url: base,
+            res: insertRes,
+            schema: EditResponse,
+          });
+          const url = `${base}/${edit.id}/tracks`;
+          const res = yield* authedRequest({ method: 'GET', url });
+          const parsed = yield* decodeJson({ store: 'google', url, res, schema: TracksResponse });
+          yield* authedRequest({ method: 'DELETE', url: `${base}/${edit.id}` }).pipe(Effect.ignore);
+          return (parsed.tracks ?? []).map((t): PlayTrack => ({
+            track: t.track,
+            releases: (t.releases ?? []).map((r): PlayTrackRelease => ({
+              ...(r.name ? { name: r.name } : {}),
+              ...(r.status ? { status: r.status } : {}),
+              versionCodes: r.versionCodes ?? [],
+              ...(r.userFraction != null ? { userFraction: r.userFraction } : {}),
+              ...(r.releaseNotes ? { releaseNotes: r.releaseNotes } : {}),
+            })),
+          }));
+        }),
+
+      setTrackRelease: ({ packageName, track, release }) =>
+        Effect.gen(function* () {
+          const base = `${PLAY_BASE_URL}/applications/${packageName}/edits`;
+          const insertRes = yield* authedRequest({ method: 'POST', url: base });
+          const edit = yield* decodeJson({
+            store: 'google',
+            url: base,
+            res: insertRes,
+            schema: EditResponse,
+          });
+          const trackUrl = `${base}/${edit.id}/tracks/${encodeURIComponent(track)}`;
+          const putRes = yield* authedRequest({
+            method: 'PUT',
+            url: trackUrl,
+            body: JSON.stringify({ track, releases: [release] }),
+          });
+          yield* ensureOk(trackUrl, putRes);
+          const commitUrl = `${base}/${edit.id}:commit`;
+          const commitRes = yield* authedRequest({ method: 'POST', url: commitUrl });
+          yield* ensureOk(commitUrl, commitRes);
         }),
 
       replyToReview: ({
