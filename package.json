@@ -30,7 +30,7 @@
     "clean": "rm -rf .tsc-out packages/*/dist apps/*/dist apps/website/public/api"
   },
   "devDependencies": {
-    "@billie-coop/charlotte": "0.2.0",
+    "@billie-coop/charlotte": "0.2.1",
     "@effect/tsgo": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",
