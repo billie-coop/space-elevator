@@ -16,8 +16,9 @@ mise pins Node and Bun (`mise.toml`); Bun installs and runs scripts. Run Bun thr
 
 ```bash
 bun install
-bun run verify      # check, typecheck, test and build: what CI runs
+bun run verify      # check, sync:check, typecheck, test and build: what CI runs
 bun run check       # vp check: Oxlint and Oxfmt (check:fix to fix)
+bun run sync        # serenity-now: workspace dependencies and tsconfig references follow the imports (sync:check to check)
 bun run typecheck   # tsc -b, TypeScript 7 patched by effect-tsgo for Effect diagnostics
 bun run test        # vp test (Vitest, on Node)
 bun run build       # vp pack: dist/index.js, dist/cli.js and types; the docs site and API reference
@@ -31,6 +32,7 @@ Try the CLI without credentials: `node packages/space-elevator/dist/cli.js docto
 ## Conventions
 
 - Use Effect's own modules (Schema, Schedule, Duration, Clock, Config) over hand-written versions.
+- serenity-now (`serenity-now.config.jsonc`) owns each workspace's workspace dependencies, its tsconfig `paths` and `references`, and the root `tsconfig.json`'s project list. After changing imports between workspaces, or adding one, run `bun run sync` and commit what it changes rather than editing those by hand. It sees only imports by package name: the website's relative imports of `packages/space-elevator/src` (in `docs.test.ts`) are invisible to it.
 - Tests are offline: they swap in `HttpClientTest` and use `TestClock` for anything timed. Import from `vite-plus/test`, not `vitest`.
 - `bunfig.toml` pins exact versions and only installs releases at least 14 days old. Effect (pinned at 4.1.6, like every Billie Co-op repo) is excepted, with the undici and ws versions it needs, and so is charlotte.
 - No secrets, real app ids or bundle ids in fixtures; use `com.example.*` and `example.com`.

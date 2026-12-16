@@ -21,6 +21,7 @@ Docs: [billie-coop.github.io/space-elevator](https://billie-coop.github.io/space
 mise install
 bun install
 bun run verify   # lint, format, typecheck, test and build: what CI runs
+bun run sync     # workspace dependencies and tsconfig references follow the imports
 bun run dev      # the docs site on localhost:5419
 ```
 
