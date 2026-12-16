@@ -9,9 +9,11 @@
   --site-text: #f1f3f5;
   --site-muted: #a6adb8;
   --site-border: #3b4350;
-  --site-accent: #fcd34d;
+  --site-amber: #fcd34d;
+  --site-accent: var(--site-amber);
+  --site-selected: var(--site-surface);
   --site-code-bg: #11151b;
-  --out-change: #fcd34d;
+  --site-code-text: #e6e9ee;
   --out-add: #6ee7b7;
   color-scheme: dark;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -20,13 +22,16 @@
 }
 
 :root[data-theme='light'] {
-  --site-bg: #fafbfc;
-  --site-surface: #f0f2f5;
+  --site-bg: #fff;
+  --site-surface: #f5f7fa;
   --site-text: #20252d;
-  --site-muted: #596273;
+  --site-muted: #485365;
   --site-border: #d4d9e1;
-  --site-accent: #b45309;
-  --site-code-bg: #1f242c;
+  --site-accent: #924408;
+  --site-selected: #fff2cf;
+  --site-code-bg: var(--site-surface);
+  --site-code-text: var(--site-text);
+  --out-add: #04724f;
   color-scheme: light;
 }
 
@@ -95,7 +100,7 @@ body {
 .site-nav a:hover,
 .site-nav a[aria-current='page'] {
   color: var(--site-accent);
-  background: var(--site-surface);
+  background: var(--site-selected);
 }
 
 .theme-toggle {
@@ -164,7 +169,7 @@ body {
   transform: translateY(0);
 }
 
-/* Code: terminals stay dark in both themes. */
+/* Code and terminal output */
 .terminal,
 .install,
 .doc-prose pre {
@@ -173,14 +178,14 @@ body {
   border: 1px solid var(--site-border);
   border-radius: 8px;
   background: var(--site-code-bg);
-  color: #e6e9ee;
+  color: var(--site-code-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 13px;
   line-height: 1.6;
 }
 
 .out-change {
-  color: var(--out-change);
+  color: var(--site-accent);
 }
 
 .out-add {
@@ -188,7 +193,7 @@ body {
 }
 
 .out-prompt {
-  color: #a6adb8;
+  color: var(--site-muted);
 }
 
 /* Overview */
@@ -197,7 +202,7 @@ body {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   gap: 48px;
   align-items: center;
-  padding-block: 64px 48px;
+  padding-block: 48px;
 }
 
 .hero h1 {
@@ -249,8 +254,8 @@ body {
 }
 
 .button-primary {
-  background: var(--site-accent);
-  color: var(--site-bg);
+  background: var(--site-amber);
+  color: #191d24;
 }
 
 .button-secondary {
@@ -338,10 +343,11 @@ body {
 
 .doc-nav-inner {
   position: sticky;
-  top: 96px;
-  max-height: calc(100vh - 112px);
+  top: 88px;
+  max-height: calc(100vh - 96px);
   overflow-y: auto;
-  padding-block: 48px 32px;
+  margin-top: 40px;
+  padding-block: 4px;
 }
 
 .doc-sidebar {
@@ -363,7 +369,7 @@ body {
 }
 
 .doc-sidebar > li > a[aria-current='page'] {
-  background: var(--site-surface);
+  background: var(--site-selected);
   color: var(--site-accent);
 }
 
@@ -375,7 +381,7 @@ body {
 .doc-sidebar ul a {
   display: block;
   margin-left: -1px;
-  padding: 4px 12px;
+  padding: 3px 12px;
   border-left: 1px solid transparent;
   color: var(--site-muted);
   line-height: 1.35;
@@ -395,9 +401,7 @@ body {
 }
 
 .docs-intro {
-  padding-block: 48px 24px;
-  margin-bottom: 24px;
-  border-bottom: 1px solid var(--site-border);
+  padding-block: 36px 16px;
 }
 
 .docs-intro h1 {
@@ -422,7 +426,7 @@ body {
   --tw-prose-th-borders: var(--site-border);
   --tw-prose-td-borders: var(--site-border);
   --tw-prose-pre-bg: var(--site-code-bg);
-  --tw-prose-pre-code: #e6e9ee;
+  --tw-prose-pre-code: var(--site-code-text);
 }
 
 .doc-prose :is(h2, h3) {
@@ -430,8 +434,8 @@ body {
 }
 
 .doc-prose h2 {
-  margin-top: 2.5rem;
-  padding-top: 2rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
   border-top: 1px solid var(--site-border);
 }
 
@@ -444,11 +448,13 @@ body {
 }
 
 .doc-prose :not(pre) > code {
+  display: inline-block;
+  max-width: 100%;
   padding: 0.1rem 0.3rem;
-  border: 1px solid var(--site-border);
   border-radius: 0.25rem;
   background: var(--site-surface);
   font-weight: 500;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
@@ -457,9 +463,12 @@ body {
   content: none;
 }
 
+.doc-prose a > code {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .doc-prose table {
-  display: block;
-  overflow-x: auto;
   font-size: 14px;
 }
 
@@ -490,6 +499,11 @@ body {
 }
 
 @media (max-width: 1023px) {
+  .doc-prose table {
+    display: block;
+    overflow-x: auto;
+  }
+
   .hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
