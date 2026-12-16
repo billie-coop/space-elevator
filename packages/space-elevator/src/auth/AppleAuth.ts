@@ -1,4 +1,12 @@
-import { Clock, Context, Duration, Effect, Exit, Layer, Redacted } from "effect";
+import {
+	Clock,
+	Context,
+	Duration,
+	Effect,
+	Exit,
+	Layer,
+	Redacted,
+} from "effect";
 import { loadAppleCredentials, normalizePem } from "../config";
 import { AuthError, type StoreConfigError } from "../errors";
 import { APPLE_MAX_TTL_SECONDS, signAppleJwt } from "./apple-jwt";
@@ -20,26 +28,28 @@ const TTL = Duration.seconds(APPLE_MAX_TTL_SECONDS);
 export const AppleAuthLive = Layer.effect(
 	AppleAuth,
 	Effect.gen(function* () {
-		const sign: Effect.Effect<string, AuthError | StoreConfigError> = Effect.gen(function* () {
-			const creds = yield* loadAppleCredentials;
-			const issuedAt = Math.floor((yield* Clock.currentTimeMillis) / 1000);
-			return yield* Effect.try({
-				try: () =>
-					signAppleJwt({
-						issuerId: creds.issuerId,
-						keyId: creds.keyId,
-						privateKeyPem: normalizePem(Redacted.value(creds.privateKey)),
-						issuedAt,
-						ttlSeconds: APPLE_MAX_TTL_SECONDS,
-					}),
-				catch: (cause) =>
-					new AuthError({
-						store: "apple",
-						message: "failed to sign App Store Connect JWT (check the .p8 contents)",
-						cause,
-					}),
+		const sign: Effect.Effect<string, AuthError | StoreConfigError> =
+			Effect.gen(function* () {
+				const creds = yield* loadAppleCredentials;
+				const issuedAt = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+				return yield* Effect.try({
+					try: () =>
+						signAppleJwt({
+							issuerId: creds.issuerId,
+							keyId: creds.keyId,
+							privateKeyPem: normalizePem(Redacted.value(creds.privateKey)),
+							issuedAt,
+							ttlSeconds: APPLE_MAX_TTL_SECONDS,
+						}),
+					catch: (cause) =>
+						new AuthError({
+							store: "apple",
+							message:
+								"failed to sign App Store Connect JWT (check the .p8 contents)",
+							cause,
+						}),
+				});
 			});
-		});
 
 		// Reuse a token until shortly before it expires; never keep a failure.
 		const token = yield* Effect.cachedWithTTL(sign, (exit) =>

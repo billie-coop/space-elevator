@@ -27,7 +27,11 @@ export interface HttpResponse {
  */
 export class HttpClient extends Context.Service<
 	HttpClient,
-	{ readonly request: (req: HttpRequest) => Effect.Effect<HttpResponse, HttpError> }
+	{
+		readonly request: (
+			req: HttpRequest,
+		) => Effect.Effect<HttpResponse, HttpError>;
+	}
 >()("space-elevator/HttpClient") {}
 
 /** The store briefly unavailable. A 429 is handled by {@link withRateLimitPacing}. */
@@ -40,10 +44,9 @@ const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
 const REPEATABLE_METHODS = new Set(["GET", "HEAD", "PUT", "PATCH", "DELETE"]);
 
 /** About 15s across four retries before giving up. */
-export const TRANSIENT_RETRY: Schedule.Schedule<unknown> = Schedule.exponential("1 second").pipe(
-	Schedule.jittered,
-	Schedule.upTo({ times: 4 }),
-);
+export const TRANSIENT_RETRY: Schedule.Schedule<unknown> = Schedule.exponential(
+	"1 second",
+).pipe(Schedule.jittered, Schedule.upTo({ times: 4 }));
 
 class TransientResponse extends Data.TaggedError("TransientResponse")<{
 	readonly response: HttpResponse;
@@ -55,7 +58,9 @@ class TransientResponse extends Data.TaggedError("TransientResponse")<{
  */
 export const withTransientRetry =
 	(args: {
-		readonly request: (req: HttpRequest) => Effect.Effect<HttpResponse, HttpError>;
+		readonly request: (
+			req: HttpRequest,
+		) => Effect.Effect<HttpResponse, HttpError>;
 		readonly schedule?: Schedule.Schedule<unknown>;
 	}) =>
 	(req: HttpRequest): Effect.Effect<HttpResponse, HttpError> => {
@@ -84,7 +89,9 @@ export interface RateLimit {
  * The budget is per API key over a rolling hour: `remaining` is the limit minus
  * the requests made in the last 60 minutes, so it refills gradually, never all at once.
  */
-export const parseRateLimit = (header: string | undefined): RateLimit | undefined => {
+export const parseRateLimit = (
+	header: string | undefined,
+): RateLimit | undefined => {
 	if (!header) return undefined;
 	const field = (name: string) => {
 		const match = new RegExp(`${name}:(\\d+)`).exec(header);
@@ -92,11 +99,14 @@ export const parseRateLimit = (header: string | undefined): RateLimit | undefine
 	};
 	const limit = field("user-hour-lim");
 	const remaining = field("user-hour-rem");
-	return limit !== undefined && remaining !== undefined ? { limit, remaining } : undefined;
+	return limit !== undefined && remaining !== undefined
+		? { limit, remaining }
+		: undefined;
 };
 
 /** Below this many requests left, stop and wait for the rolling hour to free some. */
-export const reserveOf = (limit: number): number => Math.max(25, Math.ceil(limit * 0.02));
+export const reserveOf = (limit: number): number =>
+	Math.max(25, Math.ceil(limit * 0.02));
 
 /**
  * How long to wait before the next request to a host, given its last budget.
@@ -134,7 +144,9 @@ const originOf = (url: string): string => {
  * the same key: both see the same `remaining`.
  */
 export const withRateLimitPacing = (args: {
-	readonly request: (req: HttpRequest) => Effect.Effect<HttpResponse, HttpError>;
+	readonly request: (
+		req: HttpRequest,
+	) => Effect.Effect<HttpResponse, HttpError>;
 	/** Told about each wait of a minute or more, so a long run doesn't look stuck. */
 	readonly onWait?: (message: string) => Effect.Effect<void>;
 }) => {
@@ -153,7 +165,8 @@ export const withRateLimitPacing = (args: {
 						`${host}: ${budget.remaining} of ${budget.limit} requests left this hour, waiting a minute`,
 					);
 				}
-				if (Duration.isGreaterThan(pause, Duration.zero)) yield* Effect.sleep(pause);
+				if (Duration.isGreaterThan(pause, Duration.zero))
+					yield* Effect.sleep(pause);
 			}
 			const response = yield* args.request(req);
 			const seen = parseRateLimit(response.headers?.["x-rate-limit"]);
@@ -174,13 +187,18 @@ export const withRateLimitPacing = (args: {
 		);
 
 		return attempt.pipe(
-			Effect.retry({ schedule: waitAMinute, while: (e) => e._tag === "RateLimited" }),
+			Effect.retry({
+				schedule: waitAMinute,
+				while: (e) => e._tag === "RateLimited",
+			}),
 			Effect.catchTag("RateLimited", (e) => Effect.succeed(e.response)),
 		);
 	};
 };
 
-const fetchRequest = (req: HttpRequest): Effect.Effect<HttpResponse, HttpError> =>
+const fetchRequest = (
+	req: HttpRequest,
+): Effect.Effect<HttpResponse, HttpError> =>
 	Effect.tryPromise({
 		try: async () => {
 			const res = await fetch(req.url, {
@@ -191,7 +209,10 @@ const fetchRequest = (req: HttpRequest): Effect.Effect<HttpResponse, HttpError> 
 				// backing store is `ArrayBufferLike`, which a Blob won't take either
 				// because it might be shared. Copying into a plain Uint8Array gives
 				// the same request without an assertion.
-				body: typeof req.body === "object" ? new Blob([new Uint8Array(req.body)]) : req.body,
+				body:
+					typeof req.body === "object"
+						? new Blob([new Uint8Array(req.body)])
+						: req.body,
 			});
 			const body = await res.text();
 			const headers: Record<string, string> = {};
@@ -238,7 +259,10 @@ export const HttpClientTest = (
 						new HttpError({
 							method: req.method,
 							url: req.url,
-							message: cause instanceof Error ? cause.message : "test transport failed",
+							message:
+								cause instanceof Error
+									? cause.message
+									: "test transport failed",
 							cause,
 						}),
 				}),

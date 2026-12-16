@@ -12,13 +12,18 @@ const scrollTo = (section: string | undefined): void => {
 function Sidebar({ pageId, activeId }: { pageId: string; activeId: string }) {
 	const toc = useMemo(() => {
 		const page = findPage(pageId);
-		return page ? renderPage(page.id, page.markdown).toc.filter((t) => t.level === 2) : [];
+		return page
+			? renderPage(page.id, page.markdown).toc.filter((t) => t.level === 2)
+			: [];
 	}, [pageId]);
 	return (
 		<ul className="doc-sidebar">
 			{DOC_PAGES.map((page) => (
 				<li key={page.id}>
-					<a href={`#${page.id}`} aria-current={page.id === pageId ? "page" : undefined}>
+					<a
+						href={`#${page.id}`}
+						aria-current={page.id === pageId ? "page" : undefined}
+					>
 						{page.title}
 					</a>
 					{page.id === pageId && toc.length > 0 && (
@@ -48,11 +53,20 @@ function Sidebar({ pageId, activeId }: { pageId: string; activeId: string }) {
  * One docs page: a Markdown file from `src/docs`, with the page list and its
  * sections in a sidebar. Sections link as `#<page>/<section>`.
  */
-export function DocView({ pageId, section }: { pageId: string; section: string | undefined }) {
+export function DocView({
+	pageId,
+	section,
+}: {
+	pageId: string;
+	section: string | undefined;
+}) {
 	const articleRef = useRef<HTMLElement>(null);
 	const [activeId, setActiveId] = useState("");
 	const page = findPage(pageId);
-	const rendered = useMemo(() => (page ? renderPage(page.id, page.markdown) : undefined), [page]);
+	const rendered = useMemo(
+		() => (page ? renderPage(page.id, page.markdown) : undefined),
+		[page],
+	);
 
 	useEffect(() => {
 		scrollTo(section);

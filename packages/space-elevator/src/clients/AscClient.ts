@@ -66,7 +66,9 @@ const PreReleaseVersion = Schema.Struct({
 		}),
 	),
 });
-const PreReleaseVersionsResponse = Schema.Struct({ data: Schema.Array(PreReleaseVersion) });
+const PreReleaseVersionsResponse = Schema.Struct({
+	data: Schema.Array(PreReleaseVersion),
+});
 
 const Build = Schema.Struct({
 	id: Schema.String,
@@ -112,7 +114,9 @@ const ReviewSubmission = Schema.Struct({
 		}),
 	),
 });
-const ReviewSubmissionsResponse = Schema.Struct({ data: Schema.Array(ReviewSubmission) });
+const ReviewSubmissionsResponse = Schema.Struct({
+	data: Schema.Array(ReviewSubmission),
+});
 const ReviewSubmissionResponse = Schema.Struct({ data: ReviewSubmission });
 const ReviewSubmissionItemsResponse = Schema.Struct({
 	data: Schema.Array(
@@ -122,7 +126,9 @@ const ReviewSubmissionItemsResponse = Schema.Struct({
 				Schema.Struct({
 					appStoreVersion: Schema.optional(
 						Schema.Struct({
-							data: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String }))),
+							data: Schema.optional(
+								Schema.NullOr(Schema.Struct({ id: Schema.String })),
+							),
 						}),
 					),
 				}),
@@ -162,18 +168,27 @@ const ReviewDetailResponse = Schema.Struct({
 		}),
 	}),
 });
-export type AscReviewDetail = Schema.Schema.Type<typeof ReviewDetailResponse>["data"]["attributes"];
+export type AscReviewDetail = Schema.Schema.Type<
+	typeof ReviewDetailResponse
+>["data"]["attributes"];
 
 const categoryRel = Schema.optional(
-	Schema.Struct({ data: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String }))) }),
+	Schema.Struct({
+		data: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String }))),
+	}),
 );
 const AppInfoWithRel = Schema.Struct({
 	id: Schema.String,
 	relationships: Schema.optional(
-		Schema.Struct({ primaryCategory: categoryRel, secondaryCategory: categoryRel }),
+		Schema.Struct({
+			primaryCategory: categoryRel,
+			secondaryCategory: categoryRel,
+		}),
 	),
 });
-const AppInfosWithRelResponse = Schema.Struct({ data: Schema.Array(AppInfoWithRel) });
+const AppInfosWithRelResponse = Schema.Struct({
+	data: Schema.Array(AppInfoWithRel),
+});
 const AppInfoWithRelResponse = Schema.Struct({ data: AppInfoWithRel });
 export interface AscCategories {
 	readonly primaryCategory?: string;
@@ -192,13 +207,19 @@ const VersionLocalization = Schema.Struct({
 		supportUrl: Schema.optional(Schema.NullOr(Schema.String)),
 	}),
 });
-const VersionLocalizationsResponse = Schema.Struct({ data: Schema.Array(VersionLocalization) });
-export type AscVersionLocalization = Schema.Schema.Type<typeof VersionLocalization>;
+const VersionLocalizationsResponse = Schema.Struct({
+	data: Schema.Array(VersionLocalization),
+});
+export type AscVersionLocalization = Schema.Schema.Type<
+	typeof VersionLocalization
+>;
 
 const AppInfo = Schema.Struct({
 	id: Schema.String,
 	attributes: Schema.optional(
-		Schema.Struct({ appStoreState: Schema.optional(Schema.NullOr(Schema.String)) }),
+		Schema.Struct({
+			appStoreState: Schema.optional(Schema.NullOr(Schema.String)),
+		}),
 	),
 });
 const AppInfosResponse = Schema.Struct({ data: Schema.Array(AppInfo) });
@@ -217,8 +238,12 @@ const AppInfoLocalization = Schema.Struct({
 		privacyPolicyText: Schema.optional(Schema.NullOr(Schema.String)),
 	}),
 });
-const AppInfoLocalizationsResponse = Schema.Struct({ data: Schema.Array(AppInfoLocalization) });
-export type AscAppInfoLocalization = Schema.Schema.Type<typeof AppInfoLocalization>;
+const AppInfoLocalizationsResponse = Schema.Struct({
+	data: Schema.Array(AppInfoLocalization),
+});
+export type AscAppInfoLocalization = Schema.Schema.Type<
+	typeof AppInfoLocalization
+>;
 
 /** A placeholder id for a resource created inline, which the request's `included` defines. */
 const localId = (name: string) => `\${${name}}`;
@@ -227,7 +252,9 @@ const nextLink = Schema.optional(
 	Schema.Struct({ next: Schema.optional(Schema.NullOr(Schema.String)) }),
 );
 const toOne = Schema.optional(
-	Schema.Struct({ data: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String }))) }),
+	Schema.Struct({
+		data: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String }))),
+	}),
 );
 
 const AgeRatingResponse = Schema.Struct({
@@ -245,7 +272,9 @@ export interface AscAgeRating {
 const AppContentRightsResponse = Schema.Struct({
 	data: Schema.Struct({
 		attributes: Schema.optional(
-			Schema.Struct({ contentRightsDeclaration: Schema.optional(Schema.NullOr(Schema.String)) }),
+			Schema.Struct({
+				contentRightsDeclaration: Schema.optional(Schema.NullOr(Schema.String)),
+			}),
 		),
 	}),
 });
@@ -275,7 +304,9 @@ const ManualPricesPage = Schema.Struct({
 				type: Schema.String,
 				id: Schema.String,
 				attributes: Schema.optional(
-					Schema.Struct({ customerPrice: Schema.optional(Schema.NullOr(Schema.String)) }),
+					Schema.Struct({
+						customerPrice: Schema.optional(Schema.NullOr(Schema.String)),
+					}),
 				),
 			}),
 		),
@@ -287,7 +318,9 @@ const PricePointsPage = Schema.Struct({
 		Schema.Struct({
 			id: Schema.String,
 			attributes: Schema.optional(
-				Schema.Struct({ customerPrice: Schema.optional(Schema.NullOr(Schema.String)) }),
+				Schema.Struct({
+					customerPrice: Schema.optional(Schema.NullOr(Schema.String)),
+				}),
 			),
 		}),
 	),
@@ -303,7 +336,11 @@ const AvailabilityResponse = Schema.Struct({
 	data: Schema.Struct({
 		id: Schema.String,
 		attributes: Schema.optional(
-			Schema.Struct({ availableInNewTerritories: Schema.optional(Schema.NullOr(Schema.Boolean)) }),
+			Schema.Struct({
+				availableInNewTerritories: Schema.optional(
+					Schema.NullOr(Schema.Boolean),
+				),
+			}),
 		),
 	}),
 });
@@ -312,7 +349,9 @@ const TerritoryAvailabilitiesPage = Schema.Struct({
 		Schema.Struct({
 			id: Schema.String,
 			attributes: Schema.optional(
-				Schema.Struct({ available: Schema.optional(Schema.NullOr(Schema.Boolean)) }),
+				Schema.Struct({
+					available: Schema.optional(Schema.NullOr(Schema.Boolean)),
+				}),
 			),
 			relationships: Schema.optional(Schema.Struct({ territory: toOne })),
 		}),
@@ -336,7 +375,9 @@ export interface AscAvailability {
 }
 
 /** A create returns the single created resource; all we need back is its id. */
-const CreatedResponse = Schema.Struct({ data: Schema.Struct({ id: Schema.String }) });
+const CreatedResponse = Schema.Struct({
+	data: Schema.Struct({ id: Schema.String }),
+});
 
 /**
  * Reserving an asset hands back the exact requests Apple wants the bytes sent
@@ -362,7 +403,9 @@ const ReservedAssetResponse = Schema.Struct({
 	data: Schema.Struct({
 		id: Schema.String,
 		attributes: Schema.Struct({
-			uploadOperations: Schema.optional(Schema.NullOr(Schema.Array(UploadOperation))),
+			uploadOperations: Schema.optional(
+				Schema.NullOr(Schema.Array(UploadOperation)),
+			),
 		}),
 	}),
 });
@@ -373,7 +416,11 @@ const Screenshot = Schema.Struct({
 		Schema.Struct({
 			sourceFileChecksum: Schema.optional(Schema.NullOr(Schema.String)),
 			assetDeliveryState: Schema.optional(
-				Schema.NullOr(Schema.Struct({ state: Schema.optional(Schema.NullOr(Schema.String)) })),
+				Schema.NullOr(
+					Schema.Struct({
+						state: Schema.optional(Schema.NullOr(Schema.String)),
+					}),
+				),
 			),
 		}),
 	),
@@ -387,7 +434,9 @@ const ScreenshotSetWithShots = Schema.Struct({
 		Schema.Struct({
 			appScreenshots: Schema.optional(
 				Schema.Struct({
-					data: Schema.optional(Schema.NullOr(Schema.Array(Schema.Struct({ id: Schema.String })))),
+					data: Schema.optional(
+						Schema.NullOr(Schema.Array(Schema.Struct({ id: Schema.String }))),
+					),
 				}),
 			),
 		}),
@@ -436,13 +485,17 @@ const CustomerReview = Schema.Struct({
 		Schema.Struct({
 			response: Schema.optional(
 				Schema.Struct({
-					data: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String }))),
+					data: Schema.optional(
+						Schema.NullOr(Schema.Struct({ id: Schema.String })),
+					),
 				}),
 			),
 		}),
 	),
 });
-const CustomerReviewsResponse = Schema.Struct({ data: Schema.Array(CustomerReview) });
+const CustomerReviewsResponse = Schema.Struct({
+	data: Schema.Array(CustomerReview),
+});
 export type AscCustomerReview = Schema.Schema.Type<typeof CustomerReview>;
 
 /**
@@ -458,7 +511,9 @@ export class AscClient extends Context.Service<
 	AscClient,
 	{
 		readonly listApps: Effect.Effect<ReadonlyArray<AscApp>, StoreError>;
-		readonly getAppByBundleId: (bundleId: string) => Effect.Effect<AscApp | undefined, StoreError>;
+		readonly getAppByBundleId: (
+			bundleId: string,
+		) => Effect.Effect<AscApp | undefined, StoreError>;
 		readonly getAppStoreVersions: (
 			appId: string,
 		) => Effect.Effect<ReadonlyArray<AscAppStoreVersion>, StoreError>;
@@ -470,7 +525,9 @@ export class AscClient extends Context.Service<
 		 * live listing and the editable one — and name/subtitle are read-only on the
 		 * live one, so a writer must choose rather than take the first.
 		 */
-		readonly getAppInfos: (appId: string) => Effect.Effect<ReadonlyArray<AscAppInfo>, StoreError>;
+		readonly getAppInfos: (
+			appId: string,
+		) => Effect.Effect<ReadonlyArray<AscAppInfo>, StoreError>;
 		/** Localizations belonging to one specific appInfo. */
 		readonly getAppInfoLocalizationsFor: (
 			appInfoId: string,
@@ -487,9 +544,13 @@ export class AscClient extends Context.Service<
 		readonly getAppReviewDetail: (
 			appStoreVersionId: string,
 		) => Effect.Effect<AscReviewDetail | undefined, StoreError>;
-		readonly getCategories: (appId: string) => Effect.Effect<AscCategories, StoreError>;
+		readonly getCategories: (
+			appId: string,
+		) => Effect.Effect<AscCategories, StoreError>;
 		/** One appInfo's categories; an app's live and editable appInfos can differ. */
-		readonly getAppInfoCategories: (appInfoId: string) => Effect.Effect<AscCategories, StoreError>;
+		readonly getAppInfoCategories: (
+			appInfoId: string,
+		) => Effect.Effect<AscCategories, StoreError>;
 		/** Set the categories given; one left out keeps its current value. */
 		readonly setAppInfoCategories: (input: {
 			readonly appInfoId: string;
@@ -542,9 +603,13 @@ export class AscClient extends Context.Service<
 		 * Release a version that is PENDING_DEVELOPER_RELEASE (approved, held for a
 		 * manual release). It goes on sale, or starts its phased release.
 		 */
-		readonly releaseVersion: (appStoreVersionId: string) => Effect.Effect<void, StoreError>;
+		readonly releaseVersion: (
+			appStoreVersionId: string,
+		) => Effect.Effect<void, StoreError>;
 		/** One build, with its processing state and export compliance answer. */
-		readonly getBuild: (buildId: string) => Effect.Effect<AscBuildDetail, StoreError>;
+		readonly getBuild: (
+			buildId: string,
+		) => Effect.Effect<AscBuildDetail, StoreError>;
 		/** The app's open iOS review submissions (see {@link OPEN_REVIEW_SUBMISSION_STATES}), with their versions. */
 		readonly listOpenReviewSubmissions: (
 			appId: string,
@@ -603,8 +668,12 @@ export class AscClient extends Context.Service<
 			readonly displayType: string;
 		}) => Effect.Effect<string, StoreError>;
 		/** Delete a whole set and its screenshots. */
-		readonly deleteScreenshotSet: (setId: string) => Effect.Effect<void, StoreError>;
-		readonly deleteScreenshot: (screenshotId: string) => Effect.Effect<void, StoreError>;
+		readonly deleteScreenshotSet: (
+			setId: string,
+		) => Effect.Effect<void, StoreError>;
+		readonly deleteScreenshot: (
+			screenshotId: string,
+		) => Effect.Effect<void, StoreError>;
 		/**
 		 * Upload one image into a set: reserve (which returns the upload operations
 		 * Apple wants the bytes sent to), PUT the bytes, then commit with the MD5 of
@@ -620,18 +689,24 @@ export class AscClient extends Context.Service<
 			readonly setId: string;
 			readonly screenshotIds: ReadonlyArray<string>;
 		}) => Effect.Effect<void, StoreError>;
-		readonly getAgeRating: (appInfoId: string) => Effect.Effect<AscAgeRating, StoreError>;
+		readonly getAgeRating: (
+			appInfoId: string,
+		) => Effect.Effect<AscAgeRating, StoreError>;
 		readonly updateAgeRating: (input: {
 			readonly ageRatingId: string;
 			readonly attributes: Readonly<Record<string, string | boolean>>;
 		}) => Effect.Effect<void, StoreError>;
-		readonly getContentRights: (appId: string) => Effect.Effect<string | undefined, StoreError>;
+		readonly getContentRights: (
+			appId: string,
+		) => Effect.Effect<string | undefined, StoreError>;
 		readonly setContentRights: (input: {
 			readonly appId: string;
 			readonly contentRights: string;
 		}) => Effect.Effect<void, StoreError>;
 		/** The price in effect today; undefined when the app has no price schedule. */
-		readonly getPrice: (appId: string) => Effect.Effect<AscPrice | undefined, StoreError>;
+		readonly getPrice: (
+			appId: string,
+		) => Effect.Effect<AscPrice | undefined, StoreError>;
 		/** The id of the app's price point at `customerPrice` in `territory`, if there is one. */
 		readonly findPricePoint: (input: {
 			readonly appId: string;
@@ -719,14 +794,19 @@ export const AscClientLive = Layer.effect(
 				const res = yield* http.request({
 					method: "GET",
 					url,
-					headers: { authorization: `Bearer ${bearer}`, accept: "application/json" },
+					headers: {
+						authorization: `Bearer ${bearer}`,
+						accept: "application/json",
+					},
 				});
 				return { url, res };
 			});
 
 		const getDecoded = <A, I>(path: string, schema: Schema.Codec<A, I>) =>
 			get(path).pipe(
-				Effect.flatMap(({ url, res }) => decodeJson({ store: "apple", url, res, schema })),
+				Effect.flatMap(({ url, res }) =>
+					decodeJson({ store: "apple", url, res, schema }),
+				),
 			);
 
 		const send = (method: string, path: string, body: unknown) =>
@@ -753,7 +833,9 @@ export const AscClientLive = Layer.effect(
 			schema: Schema.Codec<A, I>,
 		) =>
 			send(method, path, body).pipe(
-				Effect.flatMap(({ url, res }) => decodeJson({ store: "apple", url, res, schema })),
+				Effect.flatMap(({ url, res }) =>
+					decodeJson({ store: "apple", url, res, schema }),
+				),
 			);
 
 		/** Send a write and require a 2xx, discarding the body (PATCH/202/204). */
@@ -763,13 +845,20 @@ export const AscClientLive = Layer.effect(
 					res.status >= 200 && res.status < 300
 						? Effect.void
 						: Effect.fail(
-								new StoreApiError({ store: "apple", status: res.status, url, body: res.body }),
+								new StoreApiError({
+									store: "apple",
+									status: res.status,
+									url,
+									body: res.body,
+								}),
 							),
 				),
 			);
 
 		/** A missing to-one resource (404) as undefined; any other failure stays one. */
-		const orMissing = <A, E extends StoreError, R>(effect: Effect.Effect<A, E, R>) =>
+		const orMissing = <A, E extends StoreError, R>(
+			effect: Effect.Effect<A, E, R>,
+		) =>
 			effect.pipe(
 				Effect.catchIf(
 					(e): e is E => e._tag === "StoreApiError" && e.status === 404,
@@ -778,7 +867,10 @@ export const AscClientLive = Layer.effect(
 			);
 
 		/** Every page of a list, following `links.next`. */
-		const getAllPages = <A extends { readonly links?: { readonly next?: string | null } }, I>(
+		const getAllPages = <
+			A extends { readonly links?: { readonly next?: string | null } },
+			I,
+		>(
 			path: string,
 			schema: Schema.Codec<A, I>,
 		) =>
@@ -795,12 +887,15 @@ export const AscClientLive = Layer.effect(
 			});
 
 		return {
-			listApps: getDecoded("/v1/apps", AppsResponse).pipe(Effect.map((r) => r.data)),
+			listApps: getDecoded("/v1/apps", AppsResponse).pipe(
+				Effect.map((r) => r.data),
+			),
 
 			getAppByBundleId: (bundleId: string) =>
-				getDecoded(`/v1/apps?filter[bundleId]=${encodeURIComponent(bundleId)}`, AppsResponse).pipe(
-					Effect.map((r) => r.data[0]),
-				),
+				getDecoded(
+					`/v1/apps?filter[bundleId]=${encodeURIComponent(bundleId)}`,
+					AppsResponse,
+				).pipe(Effect.map((r) => r.data[0])),
 
 			getAppStoreVersions: (appId: string) =>
 				getDecoded(
@@ -838,12 +933,20 @@ export const AscClientLive = Layer.effect(
 					CustomerReviewsResponse,
 				).pipe(Effect.map((r) => r.data)),
 
-			respondToReview: ({ reviewId, body }: { reviewId: string; body: string }) =>
+			respondToReview: ({
+				reviewId,
+				body,
+			}: {
+				reviewId: string;
+				body: string;
+			}) =>
 				sendOk("POST", "/v1/customerReviewResponses", {
 					data: {
 						type: "customerReviewResponses",
 						attributes: { responseBody: body },
-						relationships: { review: { data: { type: "customerReviews", id: reviewId } } },
+						relationships: {
+							review: { data: { type: "customerReviews", id: reviewId } },
+						},
 					},
 				}),
 
@@ -869,7 +972,11 @@ export const AscClientLive = Layer.effect(
 
 			updateReviewDetail: ({ reviewDetailId, attributes }) =>
 				sendOk("PATCH", `/v1/appStoreReviewDetails/${reviewDetailId}`, {
-					data: { type: "appStoreReviewDetails", id: reviewDetailId, attributes },
+					data: {
+						type: "appStoreReviewDetails",
+						id: reviewDetailId,
+						attributes,
+					},
 				}),
 
 			createReviewDetail: ({ appStoreVersionId, attributes }) =>
@@ -881,7 +988,9 @@ export const AscClientLive = Layer.effect(
 							type: "appStoreReviewDetails",
 							attributes,
 							relationships: {
-								appStoreVersion: { data: { type: "appStoreVersions", id: appStoreVersionId } },
+								appStoreVersion: {
+									data: { type: "appStoreVersions", id: appStoreVersionId },
+								},
 							},
 						},
 					},
@@ -902,17 +1011,29 @@ export const AscClientLive = Layer.effect(
 					}),
 				),
 
-			setAppInfoCategories: ({ appInfoId, primaryCategory, secondaryCategory }) =>
+			setAppInfoCategories: ({
+				appInfoId,
+				primaryCategory,
+				secondaryCategory,
+			}) =>
 				sendOk("PATCH", `/v1/appInfos/${appInfoId}`, {
 					data: {
 						type: "appInfos",
 						id: appInfoId,
 						relationships: {
 							...(primaryCategory
-								? { primaryCategory: { data: { type: "appCategories", id: primaryCategory } } }
+								? {
+										primaryCategory: {
+											data: { type: "appCategories", id: primaryCategory },
+										},
+									}
 								: {}),
 							...(secondaryCategory
-								? { secondaryCategory: { data: { type: "appCategories", id: secondaryCategory } } }
+								? {
+										secondaryCategory: {
+											data: { type: "appCategories", id: secondaryCategory },
+										},
+									}
 								: {}),
 						},
 					},
@@ -938,20 +1059,24 @@ export const AscClientLive = Layer.effect(
 					ScreenshotSetsResponse,
 				).pipe(
 					Effect.map((r): ReadonlyArray<AscScreenshotSet> => {
-						const shotsById = new Map((r.included ?? []).map((shot) => [shot.id, shot]));
+						const shotsById = new Map(
+							(r.included ?? []).map((shot) => [shot.id, shot]),
+						);
 						return r.data.map((set) => ({
 							id: set.id,
 							displayType: set.attributes.screenshotDisplayType ?? "UNKNOWN",
-							shots: (set.relationships?.appScreenshots?.data ?? []).map(({ id }) => {
-								const attributes = shotsById.get(id)?.attributes;
-								const checksum = attributes?.sourceFileChecksum;
-								const deliveryState = attributes?.assetDeliveryState?.state;
-								return {
-									id,
-									...(checksum ? { checksum } : {}),
-									...(deliveryState ? { deliveryState } : {}),
-								};
-							}),
+							shots: (set.relationships?.appScreenshots?.data ?? []).map(
+								({ id }) => {
+									const attributes = shotsById.get(id)?.attributes;
+									const checksum = attributes?.sourceFileChecksum;
+									const deliveryState = attributes?.assetDeliveryState?.state;
+									return {
+										id,
+										...(checksum ? { checksum } : {}),
+										...(deliveryState ? { deliveryState } : {}),
+									};
+								},
+							),
 						}));
 					}),
 				),
@@ -979,7 +1104,9 @@ export const AscClientLive = Layer.effect(
 							buildNumber: b.attributes.version ?? undefined,
 							processingState: b.attributes.processingState ?? undefined,
 						}))
-						.sort((a, b) => Number(b.buildNumber ?? 0) - Number(a.buildNumber ?? 0));
+						.sort(
+							(a, b) => Number(b.buildNumber ?? 0) - Number(a.buildNumber ?? 0),
+						);
 				}),
 
 			createAppStoreVersion: ({ appId, versionString, platform = "IOS" }) =>
@@ -1028,7 +1155,9 @@ export const AscClientLive = Layer.effect(
 					data: {
 						type: "appStoreVersionReleaseRequests",
 						relationships: {
-							appStoreVersion: { data: { type: "appStoreVersions", id: appStoreVersionId } },
+							appStoreVersion: {
+								data: { type: "appStoreVersions", id: appStoreVersionId },
+							},
 						},
 					},
 				}),
@@ -1040,12 +1169,17 @@ export const AscClientLive = Layer.effect(
 				).pipe(
 					Effect.map(({ data }): AscBuildDetail => ({
 						id: data.id,
-						...(data.attributes.version ? { buildNumber: data.attributes.version } : {}),
+						...(data.attributes.version
+							? { buildNumber: data.attributes.version }
+							: {}),
 						...(data.attributes.processingState
 							? { processingState: data.attributes.processingState }
 							: {}),
 						...(data.attributes.usesNonExemptEncryption != null
-							? { usesNonExemptEncryption: data.attributes.usesNonExemptEncryption }
+							? {
+									usesNonExemptEncryption:
+										data.attributes.usesNonExemptEncryption,
+								}
 							: {}),
 					})),
 				),
@@ -1064,7 +1198,9 @@ export const AscClientLive = Layer.effect(
 						);
 						out.push({
 							id: submission.id,
-							...(submission.attributes?.state ? { state: submission.attributes.state } : {}),
+							...(submission.attributes?.state
+								? { state: submission.attributes.state }
+								: {}),
 							appStoreVersionIds: items.data.flatMap((item) => {
 								const id = item.relationships?.appStoreVersion?.data?.id;
 								return id ? [id] : [];
@@ -1099,8 +1235,12 @@ export const AscClientLive = Layer.effect(
 					data: {
 						type: "reviewSubmissionItems",
 						relationships: {
-							reviewSubmission: { data: { type: "reviewSubmissions", id: reviewSubmissionId } },
-							appStoreVersion: { data: { type: "appStoreVersions", id: appStoreVersionId } },
+							reviewSubmission: {
+								data: { type: "reviewSubmissions", id: reviewSubmissionId },
+							},
+							appStoreVersion: {
+								data: { type: "appStoreVersions", id: appStoreVersionId },
+							},
 						},
 					},
 				}),
@@ -1131,7 +1271,11 @@ export const AscClientLive = Layer.effect(
 
 			updateVersionLocalization: ({ localizationId, attributes }) =>
 				sendOk("PATCH", `/v1/appStoreVersionLocalizations/${localizationId}`, {
-					data: { type: "appStoreVersionLocalizations", id: localizationId, attributes },
+					data: {
+						type: "appStoreVersionLocalizations",
+						id: localizationId,
+						attributes,
+					},
 				}),
 
 			createVersionLocalization: ({ appStoreVersionId, locale, attributes }) =>
@@ -1143,7 +1287,9 @@ export const AscClientLive = Layer.effect(
 							type: "appStoreVersionLocalizations",
 							attributes: { locale, ...attributes },
 							relationships: {
-								appStoreVersion: { data: { type: "appStoreVersions", id: appStoreVersionId } },
+								appStoreVersion: {
+									data: { type: "appStoreVersions", id: appStoreVersionId },
+								},
 							},
 						},
 					},
@@ -1152,7 +1298,11 @@ export const AscClientLive = Layer.effect(
 
 			updateAppInfoLocalization: ({ localizationId, attributes }) =>
 				sendOk("PATCH", `/v1/appInfoLocalizations/${localizationId}`, {
-					data: { type: "appInfoLocalizations", id: localizationId, attributes },
+					data: {
+						type: "appInfoLocalizations",
+						id: localizationId,
+						attributes,
+					},
 				}),
 
 			createAppInfoLocalization: ({ appInfoId, locale, attributes }) =>
@@ -1163,7 +1313,9 @@ export const AscClientLive = Layer.effect(
 						data: {
 							type: "appInfoLocalizations",
 							attributes: { locale, ...attributes },
-							relationships: { appInfo: { data: { type: "appInfos", id: appInfoId } } },
+							relationships: {
+								appInfo: { data: { type: "appInfos", id: appInfoId } },
+							},
 						},
 					},
 					CreatedResponse,
@@ -1179,7 +1331,10 @@ export const AscClientLive = Layer.effect(
 							attributes: { screenshotDisplayType: displayType },
 							relationships: {
 								appStoreVersionLocalization: {
-									data: { type: "appStoreVersionLocalizations", id: versionLocalizationId },
+									data: {
+										type: "appStoreVersionLocalizations",
+										id: versionLocalizationId,
+									},
 								},
 							},
 						},
@@ -1203,7 +1358,9 @@ export const AscClientLive = Layer.effect(
 								type: "appScreenshots",
 								attributes: { fileSize: bytes.byteLength, fileName },
 								relationships: {
-									appScreenshotSet: { data: { type: "appScreenshotSets", id: setId } },
+									appScreenshotSet: {
+										data: { type: "appScreenshotSets", id: setId },
+									},
 								},
 							},
 						},
@@ -1247,13 +1404,23 @@ export const AscClientLive = Layer.effect(
 				}),
 
 			reorderScreenshots: ({ setId, screenshotIds }) =>
-				sendOk(`PATCH`, `/v1/appScreenshotSets/${setId}/relationships/appScreenshots`, {
-					data: screenshotIds.map((id) => ({ type: "appScreenshots", id })),
-				}),
+				sendOk(
+					`PATCH`,
+					`/v1/appScreenshotSets/${setId}/relationships/appScreenshots`,
+					{
+						data: screenshotIds.map((id) => ({ type: "appScreenshots", id })),
+					},
+				),
 
 			getAgeRating: (appInfoId: string) =>
-				getDecoded(`/v1/appInfos/${appInfoId}/ageRatingDeclaration`, AgeRatingResponse).pipe(
-					Effect.map((r) => ({ id: r.data.id, attributes: r.data.attributes ?? {} })),
+				getDecoded(
+					`/v1/appInfos/${appInfoId}/ageRatingDeclaration`,
+					AgeRatingResponse,
+				).pipe(
+					Effect.map((r) => ({
+						id: r.data.id,
+						attributes: r.data.attributes ?? {},
+					})),
 				),
 
 			updateAgeRating: ({ ageRatingId, attributes }) =>
@@ -1265,7 +1432,11 @@ export const AscClientLive = Layer.effect(
 				getDecoded(
 					`/v1/apps/${appId}?fields[apps]=contentRightsDeclaration`,
 					AppContentRightsResponse,
-				).pipe(Effect.map((r) => r.data.attributes?.contentRightsDeclaration ?? undefined)),
+				).pipe(
+					Effect.map(
+						(r) => r.data.attributes?.contentRightsDeclaration ?? undefined,
+					),
+				),
 
 			setContentRights: ({ appId, contentRights }) =>
 				sendOk("PATCH", `/v1/apps/${appId}`, {
@@ -1284,7 +1455,8 @@ export const AscClientLive = Layer.effect(
 							PriceScheduleResponse,
 						),
 					);
-					const baseTerritory = schedule?.data.relationships?.baseTerritory?.data?.id;
+					const baseTerritory =
+						schedule?.data.relationships?.baseTerritory?.data?.id;
 					if (!schedule || !baseTerritory) return undefined;
 					const pages = yield* getAllPages(
 						`/v1/appPriceSchedules/${schedule.data.id}/manualPrices?filter[territory]=${baseTerritory}&include=appPricePoint&fields[appPricePoints]=customerPrice&limit=200`,
@@ -1303,13 +1475,22 @@ export const AscClientLive = Layer.effect(
 					);
 					const current = prices
 						.filter((p) => (p.attributes?.startDate ?? "") <= today)
-						.filter((p) => !p.attributes?.endDate || p.attributes.endDate > today)
+						.filter(
+							(p) => !p.attributes?.endDate || p.attributes.endDate > today,
+						)
 						.sort((a, b) =>
-							(b.attributes?.startDate ?? "").localeCompare(a.attributes?.startDate ?? ""),
+							(b.attributes?.startDate ?? "").localeCompare(
+								a.attributes?.startDate ?? "",
+							),
 						)[0];
 					const pointId = current?.relationships?.appPricePoint?.data?.id;
-					const customerPrice = pointId ? customerPriceOf.get(pointId) : undefined;
-					return { baseTerritory, ...(customerPrice ? { customerPrice } : {}) } satisfies AscPrice;
+					const customerPrice = pointId
+						? customerPriceOf.get(pointId)
+						: undefined;
+					return {
+						baseTerritory,
+						...(customerPrice ? { customerPrice } : {}),
+					} satisfies AscPrice;
 				}),
 
 			findPricePoint: ({ appId, territory, customerPrice }) =>
@@ -1321,7 +1502,9 @@ export const AscClientLive = Layer.effect(
 						(pages) =>
 							pages
 								.flatMap((p) => p.data)
-								.find((point) => point.attributes?.customerPrice === customerPrice)?.id,
+								.find(
+									(point) => point.attributes?.customerPrice === customerPrice,
+								)?.id,
 					),
 				),
 
@@ -1331,8 +1514,12 @@ export const AscClientLive = Layer.effect(
 						type: "appPriceSchedules",
 						relationships: {
 							app: { data: { type: "apps", id: appId } },
-							baseTerritory: { data: { type: "territories", id: baseTerritory } },
-							manualPrices: { data: [{ type: "appPrices", id: localId("price") }] },
+							baseTerritory: {
+								data: { type: "territories", id: baseTerritory },
+							},
+							manualPrices: {
+								data: [{ type: "appPrices", id: localId("price") }],
+							},
 						},
 					},
 					included: [
@@ -1341,7 +1528,9 @@ export const AscClientLive = Layer.effect(
 							id: localId("price"),
 							attributes: { startDate: null },
 							relationships: {
-								appPricePoint: { data: { type: "appPricePoints", id: pricePointId } },
+								appPricePoint: {
+									data: { type: "appPricePoints", id: pricePointId },
+								},
 							},
 						},
 					],
@@ -1369,13 +1558,22 @@ export const AscClientLive = Layer.effect(
 							.flatMap((t) => {
 								const territory = t.relationships?.territory?.data?.id;
 								return territory
-									? [{ id: t.id, territory, available: t.attributes?.available ?? false }]
+									? [
+											{
+												id: t.id,
+												territory,
+												available: t.attributes?.available ?? false,
+											},
+										]
 									: [];
 							}),
 					} satisfies AscAvailability;
 				}),
 
-			listTerritories: getAllPages("/v1/territories?limit=200", TerritoriesPage).pipe(
+			listTerritories: getAllPages(
+				"/v1/territories?limit=200",
+				TerritoriesPage,
+			).pipe(
 				Effect.map((pages) => pages.flatMap((p) => p.data.map((t) => t.id))),
 			),
 
@@ -1398,18 +1596,24 @@ export const AscClientLive = Layer.effect(
 						type: "territoryAvailabilities",
 						id: localId(t.territory),
 						attributes: { available: t.available },
-						relationships: { territory: { data: { type: "territories", id: t.territory } } },
+						relationships: {
+							territory: { data: { type: "territories", id: t.territory } },
+						},
 					})),
 				}),
 
 			setTerritoryAvailable: ({ territoryAvailabilityId, available }) =>
-				sendOk("PATCH", `/v1/territoryAvailabilities/${territoryAvailabilityId}`, {
-					data: {
-						type: "territoryAvailabilities",
-						id: territoryAvailabilityId,
-						attributes: { available },
+				sendOk(
+					"PATCH",
+					`/v1/territoryAvailabilities/${territoryAvailabilityId}`,
+					{
+						data: {
+							type: "territoryAvailabilities",
+							id: territoryAvailabilityId,
+							attributes: { available },
+						},
 					},
-				}),
+				),
 		};
 	}),
 );

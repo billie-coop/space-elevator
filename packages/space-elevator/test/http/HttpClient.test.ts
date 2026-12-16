@@ -21,7 +21,11 @@ const scripted = (statuses: ReadonlyArray<number | null>) => {
 			attempts++;
 			return status === null || status === undefined
 				? Effect.fail(
-						new HttpError({ method: req.method, url: req.url, message: "socket hang up" }),
+						new HttpError({
+							method: req.method,
+							url: req.url,
+							message: "socket hang up",
+						}),
 					)
 				: Effect.succeed({ status, body: "" });
 		});
@@ -33,7 +37,10 @@ const send = (args: {
 	readonly statuses: ReadonlyArray<number | null>;
 }) => {
 	const server = scripted(args.statuses);
-	const run = withTransientRetry({ request: server.request, schedule: Schedule.recurs(4) });
+	const run = withTransientRetry({
+		request: server.request,
+		schedule: Schedule.recurs(4),
+	});
 	return Effect.runPromise(
 		Effect.result(run({ method: args.method, url: "https://store.test/x" })),
 	).then((result) => ({ result, attempts: server.attempts() }));
@@ -41,7 +48,10 @@ const send = (args: {
 
 describe("withTransientRetry", () => {
 	it("retries a GET through 503s until it succeeds", async () => {
-		const { result, attempts } = await send({ method: "GET", statuses: [503, 502, 200] });
+		const { result, attempts } = await send({
+			method: "GET",
+			statuses: [503, 502, 200],
+		});
 		expect(attempts).toBe(3);
 		expect(result).toMatchObject({ _tag: "Success", success: { status: 200 } });
 	});
@@ -53,7 +63,10 @@ describe("withTransientRetry", () => {
 	});
 
 	it("retries a dropped connection on a repeatable method", async () => {
-		const { result, attempts } = await send({ method: "PUT", statuses: [null, 200] });
+		const { result, attempts } = await send({
+			method: "PUT",
+			statuses: [null, 200],
+		});
 		expect(attempts).toBe(2);
 		expect(result).toMatchObject({ _tag: "Success", success: { status: 200 } });
 	});
@@ -61,7 +74,10 @@ describe("withTransientRetry", () => {
 	it("never repeats a POST after a 5xx or a dropped connection", async () => {
 		const fiveHundred = await send({ method: "POST", statuses: [503, 200] });
 		expect(fiveHundred.attempts).toBe(1);
-		expect(fiveHundred.result).toMatchObject({ _tag: "Success", success: { status: 503 } });
+		expect(fiveHundred.result).toMatchObject({
+			_tag: "Success",
+			success: { status: 503 },
+		});
 
 		const dropped = await send({ method: "POST", statuses: [null, 200] });
 		expect(dropped.attempts).toBe(1);
@@ -94,7 +110,8 @@ describe("parseRateLimit", () => {
 });
 
 describe("pauseBefore", () => {
-	const ms = (remaining: number) => Duration.toMillis(pauseBefore({ limit: 3600, remaining }));
+	const ms = (remaining: number) =>
+		Duration.toMillis(pauseBefore({ limit: 3600, remaining }));
 
 	it("does not wait while plenty is left", () => {
 		expect(ms(3000)).toBe(0);
@@ -132,7 +149,8 @@ const paced = (responses: ReadonlyArray<HttpResponse>) => {
 		onWait: (message) => Effect.sync(() => waits.push(message)),
 	});
 	/** The pauses between requests, in ms. */
-	const pauses = () => times.slice(1).flatMap((t, i) => (t > times[i]! ? [t - times[i]!] : []));
+	const pauses = () =>
+		times.slice(1).flatMap((t, i) => (t > times[i]! ? [t - times[i]!] : []));
 	return { run, requests, pauses, waits };
 };
 
@@ -161,14 +179,18 @@ const asc = (path: string): HttpRequest => ({
 describe("withRateLimitPacing", () => {
 	it("sends straight away while the budget is healthy", async () => {
 		const server = paced([withBudget(3000)]);
-		await onTestClock(Effect.all([server.run(asc("/a")), server.run(asc("/b"))]));
+		await onTestClock(
+			Effect.all([server.run(asc("/a")), server.run(asc("/b"))]),
+		);
 		expect(server.requests).toHaveLength(2);
 		expect(server.pauses()).toEqual([]);
 	});
 
 	it("slows down, then pauses, as the budget runs low", async () => {
 		const server = paced([withBudget(500), withBudget(40), withBudget(3000)]);
-		await onTestClock(Effect.forEach(["/a", "/b", "/c"], (path) => server.run(asc(path))));
+		await onTestClock(
+			Effect.forEach(["/a", "/b", "/c"], (path) => server.run(asc(path))),
+		);
 		expect(server.pauses()).toEqual([1000, 60_000]);
 		expect(server.waits).toEqual([
 			"api.appstoreconnect.apple.com: 40 of 3600 requests left this hour, waiting a minute",
@@ -187,7 +209,11 @@ describe("withRateLimitPacing", () => {
 	});
 
 	it("waits a minute on a 429 and repeats the request, even a POST", async () => {
-		const server = paced([withBudget(0, 429), withBudget(0, 429), withBudget(80, 201)]);
+		const server = paced([
+			withBudget(0, 429),
+			withBudget(0, 429),
+			withBudget(80, 201),
+		]);
 		const response = await onTestClock(server.run(asc("/v1/appScreenshots")));
 		expect(response.status).toBe(201);
 		expect(server.requests).toHaveLength(3);

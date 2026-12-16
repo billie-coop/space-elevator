@@ -29,10 +29,14 @@ export interface ReviewSummary {
 	readonly unansweredNegative: number;
 }
 
-const epochSecondsToIso = (seconds: string | null | undefined): string | undefined => {
+const epochSecondsToIso = (
+	seconds: string | null | undefined,
+): string | undefined => {
 	if (!seconds) return undefined;
 	const n = Number(seconds);
-	return Number.isFinite(n) ? DateTime.formatIso(DateTime.makeUnsafe(n * 1000)) : undefined;
+	return Number.isFinite(n)
+		? DateTime.formatIso(DateTime.makeUnsafe(n * 1000))
+		: undefined;
 };
 
 export const listAppleReviews = (
@@ -81,9 +85,11 @@ export const summarize = (reviews: ReadonlyArray<Review>): ReviewSummary => {
 	let total = 0;
 	let unansweredNegative = 0;
 	for (const r of reviews) {
-		if (r.rating >= 1 && r.rating <= 5) byStar[r.rating] = (byStar[r.rating] ?? 0) + 1;
+		if (r.rating >= 1 && r.rating <= 5)
+			byStar[r.rating] = (byStar[r.rating] ?? 0) + 1;
 		total += r.rating;
-		if (r.rating > 0 && r.rating <= 2 && !r.hasResponse) unansweredNegative += 1;
+		if (r.rating > 0 && r.rating <= 2 && !r.hasResponse)
+			unansweredNegative += 1;
 	}
 	return {
 		count: reviews.length,
@@ -96,10 +102,15 @@ export const summarize = (reviews: ReadonlyArray<Review>): ReviewSummary => {
 const epochMillisOf = (iso: string | undefined): number =>
 	iso === undefined
 		? 0
-		: Option.match(DateTime.make(iso), { onNone: () => 0, onSome: DateTime.toEpochMillis });
+		: Option.match(DateTime.make(iso), {
+				onNone: () => 0,
+				onSome: DateTime.toEpochMillis,
+			});
 
 /** Newest first; undated reviews sort last. */
-export const sortNewestFirst = (reviews: ReadonlyArray<Review>): ReadonlyArray<Review> =>
+export const sortNewestFirst = (
+	reviews: ReadonlyArray<Review>,
+): ReadonlyArray<Review> =>
 	[...reviews].sort((a, b) => {
 		const ta = epochMillisOf(a.createdAt);
 		const tb = epochMillisOf(b.createdAt);

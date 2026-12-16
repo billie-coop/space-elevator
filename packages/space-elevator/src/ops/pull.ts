@@ -1,8 +1,16 @@
 import { Effect } from "effect";
-import { type AscAppInfoLocalization, AscClient, type AscReviewDetail } from "../clients/AscClient";
+import {
+	type AscAppInfoLocalization,
+	AscClient,
+	type AscReviewDetail,
+} from "../clients/AscClient";
 import { PlayClient } from "../clients/PlayClient";
 import { StoreConfigError, type StoreError } from "../errors";
-import { loadStoreWorkspace, writeAppleStoreConfig, writePlayStoreConfig } from "../schema/load";
+import {
+	loadStoreWorkspace,
+	writeAppleStoreConfig,
+	writePlayStoreConfig,
+} from "../schema/load";
 import type {
 	AppleListing,
 	AppleReviewDetail,
@@ -15,7 +23,8 @@ import type {
 const clean = (value: string | null | undefined): string | undefined =>
 	value == null || value === "" ? undefined : value;
 
-const opt = (key: string, value: string | undefined) => (value ? { [key]: value } : {});
+const opt = (key: string, value: string | undefined) =>
+	value ? { [key]: value } : {};
 
 const cleanReview = (d: AscReviewDetail): AppleReviewDetail => ({
 	...opt("contactFirstName", clean(d.contactFirstName)),
@@ -53,8 +62,9 @@ export const pullApple = (
 
 		const versions = yield* asc.getAppStoreVersions(app.id);
 		const version =
-			versions.find((v) => APPLE_LIVE_STATES.includes(v.attributes.appStoreState ?? "")) ??
-			versions[0];
+			versions.find((v) =>
+				APPLE_LIVE_STATES.includes(v.attributes.appStoreState ?? ""),
+			) ?? versions[0];
 		if (!version) {
 			return yield* new StoreConfigError({
 				key: app.id,
@@ -68,18 +78,23 @@ export const pullApple = (
 		// choice, which is why neither shares the other's list of states.
 		const appInfos = yield* asc.getAppInfos(app.id);
 		const appInfo =
-			appInfos.find((info) => APPLE_LIVE_STATES.includes(info.appStoreState ?? "")) ?? appInfos[0];
+			appInfos.find((info) =>
+				APPLE_LIVE_STATES.includes(info.appStoreState ?? ""),
+			) ?? appInfos[0];
 
-		const [versionLocs, appInfoLocs, categories, reviewDetailRaw] = yield* Effect.all([
-			asc.getVersionLocalizations(version.id),
-			appInfo
-				? asc.getAppInfoLocalizationsFor(appInfo.id)
-				: Effect.succeed([] as ReadonlyArray<AscAppInfoLocalization>),
-			asc.getCategories(app.id),
-			asc.getAppReviewDetail(version.id),
-		]);
+		const [versionLocs, appInfoLocs, categories, reviewDetailRaw] =
+			yield* Effect.all([
+				asc.getVersionLocalizations(version.id),
+				appInfo
+					? asc.getAppInfoLocalizationsFor(appInfo.id)
+					: Effect.succeed([] as ReadonlyArray<AscAppInfoLocalization>),
+				asc.getCategories(app.id),
+				asc.getAppReviewDetail(version.id),
+			]);
 
-		const nameByLocale = new Map(appInfoLocs.map((l) => [l.attributes.locale, l.attributes]));
+		const nameByLocale = new Map(
+			appInfoLocs.map((l) => [l.attributes.locale, l.attributes]),
+		);
 
 		const locales: Record<string, AppleListing> = {};
 		for (const loc of versionLocs) {
@@ -99,9 +114,13 @@ export const pullApple = (
 			};
 		}
 
-		const primaryCategory = categories.primaryCategory ?? existing.primaryCategory;
-		const secondaryCategory = categories.secondaryCategory ?? existing.secondaryCategory;
-		const review = reviewDetailRaw ? cleanReview(reviewDetailRaw) : existing.review;
+		const primaryCategory =
+			categories.primaryCategory ?? existing.primaryCategory;
+		const secondaryCategory =
+			categories.secondaryCategory ?? existing.secondaryCategory;
+		const review = reviewDetailRaw
+			? cleanReview(reviewDetailRaw)
+			: existing.review;
 		const copyright = clean(version.attributes.copyright);
 
 		return {
@@ -114,7 +133,9 @@ export const pullApple = (
 			// Local-only config, or settings pull doesn't read: carried over, or a
 			// pull would silently delete them.
 			...(existing.versionFile ? { versionFile: existing.versionFile } : {}),
-			...(existing.contentRights ? { contentRights: existing.contentRights } : {}),
+			...(existing.contentRights
+				? { contentRights: existing.contentRights }
+				: {}),
 			...(existing.price ? { price: existing.price } : {}),
 			...(existing.availability ? { availability: existing.availability } : {}),
 			...(existing.ageRating ? { ageRating: existing.ageRating } : {}),

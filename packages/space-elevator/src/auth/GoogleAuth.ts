@@ -1,6 +1,20 @@
-import { Clock, Context, Duration, Effect, Exit, Layer, Redacted, Schema } from "effect";
+import {
+	Clock,
+	Context,
+	Duration,
+	Effect,
+	Exit,
+	Layer,
+	Redacted,
+	Schema,
+} from "effect";
 import { loadGoogleCredentials, normalizePem } from "../config";
-import { AuthError, type HttpError, type StoreApiError, type StoreConfigError } from "../errors";
+import {
+	AuthError,
+	type HttpError,
+	type StoreApiError,
+	type StoreConfigError,
+} from "../errors";
 import { HttpClient } from "../http/HttpClient";
 import { decodeJson } from "../http/json";
 import { GOOGLE_TOKEN_URI, signGoogleJwt } from "./google-jwt";
@@ -13,7 +27,10 @@ import { GOOGLE_TOKEN_URI, signGoogleJwt } from "./google-jwt";
 export class GoogleAuth extends Context.Service<
 	GoogleAuth,
 	{
-		readonly token: Effect.Effect<string, AuthError | StoreConfigError | HttpError | StoreApiError>;
+		readonly token: Effect.Effect<
+			string,
+			AuthError | StoreConfigError | HttpError | StoreApiError
+		>;
 	}
 >()("space-elevator/GoogleAuth") {}
 
@@ -43,7 +60,8 @@ export const GoogleAuthLive = Layer.effect(
 				catch: (cause) =>
 					new AuthError({
 						store: "google",
-						message: "failed to sign Google service-account JWT (check the private_key)",
+						message:
+							"failed to sign Google service-account JWT (check the private_key)",
 						cause,
 					}),
 			});

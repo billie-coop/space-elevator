@@ -1,7 +1,16 @@
 import { Clock, Data, Duration, Effect, Schedule } from "effect";
-import { type AscAppStoreVersion, AscClient, type AscPhasedRelease } from "../clients/AscClient";
+import {
+	type AscAppStoreVersion,
+	AscClient,
+	type AscPhasedRelease,
+} from "../clients/AscClient";
 import { PlayClient, type PlayReleaseLifecycle } from "../clients/PlayClient";
-import { LiveWaitTimeout, type StoreError, type StoreName, VersionNotApproved } from "../errors";
+import {
+	LiveWaitTimeout,
+	type StoreError,
+	type StoreName,
+	VersionNotApproved,
+} from "../errors";
 import type { AppleStoreConfig, PlayStoreConfig } from "../schema/store-config";
 import { resolveAppId } from "./release";
 
@@ -44,7 +53,12 @@ const APPLE_LIVE = [
 	"PROCESSING_FOR_APP_STORE",
 	"PENDING_APPLE_RELEASE",
 ];
-const APPLE_REJECTED = ["REJECTED", "METADATA_REJECTED", "INVALID_BINARY", "DEVELOPER_REJECTED"];
+const APPLE_REJECTED = [
+	"REJECTED",
+	"METADATA_REJECTED",
+	"INVALID_BINARY",
+	"DEVELOPER_REJECTED",
+];
 
 /** An App Store version state (`appVersionState`, or the deprecated `appStoreState`) as a status. */
 export const appleReleaseStatus = (state: string): ReleaseStatus =>
@@ -56,7 +70,8 @@ export const appleReleaseStatus = (state: string): ReleaseStatus =>
 				? "rejected"
 				: "not-reviewed";
 
-export const PLAY_APPROVED_NOT_PUBLISHED = "RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED";
+export const PLAY_APPROVED_NOT_PUBLISHED =
+	"RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED";
 export const PLAY_PUBLISHED = "RELEASE_LIFECYCLE_STATE_PUBLISHED";
 
 /** A Play `releaseLifecycleState` as a status. */
@@ -88,7 +103,8 @@ export interface PlayReleaseState {
 	readonly release?: PlayReleaseLifecycle;
 }
 
-const isIosVersion = (v: AscAppStoreVersion): boolean => (v.attributes.platform ?? "IOS") === "IOS";
+const isIosVersion = (v: AscAppStoreVersion): boolean =>
+	(v.attributes.platform ?? "IOS") === "IOS";
 
 /** The App Store version for `versionString` and where it stands. Read-only. */
 export const readAppleReleaseState = (input: {
@@ -100,10 +116,14 @@ export const readAppleReleaseState = (input: {
 		const appId = yield* resolveAppId(input.ios);
 		const versions = yield* asc.getAppStoreVersions(appId);
 		const version = versions.find(
-			(v) => v.attributes.versionString === input.versionString && isIosVersion(v),
+			(v) =>
+				v.attributes.versionString === input.versionString && isIosVersion(v),
 		);
 		if (!version) return { status: "missing" };
-		const state = version.attributes.appVersionState ?? version.attributes.appStoreState ?? "?";
+		const state =
+			version.attributes.appVersionState ??
+			version.attributes.appStoreState ??
+			"?";
 		const status = appleReleaseStatus(state);
 		const phasedRelease = passedReview(status)
 			? yield* asc.getPhasedRelease(version.id)
@@ -112,12 +132,15 @@ export const readAppleReleaseState = (input: {
 			status,
 			state,
 			versionId: version.id,
-			...(version.attributes.releaseType ? { releaseType: version.attributes.releaseType } : {}),
+			...(version.attributes.releaseType
+				? { releaseType: version.attributes.releaseType }
+				: {}),
 			...(phasedRelease ? { phasedRelease } : {}),
 		};
 	});
 
-const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (s: string): string =>
+	s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * The release for this version among a track's releases: the one carrying
@@ -129,9 +152,13 @@ export const matchPlayRelease = (input: {
 	readonly versionString: string;
 	readonly versionCode?: string;
 }): PlayReleaseLifecycle | undefined => {
-	const named = new RegExp(`(?<![\\d.])${escapeRegExp(input.versionString)}(?!\\.?\\d)`);
+	const named = new RegExp(
+		`(?<![\\d.])${escapeRegExp(input.versionString)}(?!\\.?\\d)`,
+	);
 	const matches = input.releases.filter((r) =>
-		input.versionCode ? r.versionCodes.includes(input.versionCode) : named.test(r.name ?? ""),
+		input.versionCode
+			? r.versionCodes.includes(input.versionCode)
+			: named.test(r.name ?? ""),
 	);
 	return matches.find((r) => r.state === PLAY_PUBLISHED) ?? matches[0];
 };
@@ -163,7 +190,12 @@ export const readPlayReleaseState = (
 			...(input.versionCode ? { versionCode: input.versionCode } : {}),
 		});
 		if (!release) return { status: "missing", track };
-		return { status: playReleaseStatus(release.state), track, state: release.state, release };
+		return {
+			status: playReleaseStatus(release.state),
+			track,
+			state: release.state,
+			release,
+		};
 	});
 
 /** A status in words, with the store's own state after it. */
@@ -213,7 +245,11 @@ export interface ApprovedAppleRelease {
 export const releaseApprovedAppleVersion = (input: {
 	readonly ios: AppleStoreConfig;
 	readonly versionString: string;
-}): Effect.Effect<ApprovedAppleRelease, StoreError | VersionNotApproved, AscClient> =>
+}): Effect.Effect<
+	ApprovedAppleRelease,
+	StoreError | VersionNotApproved,
+	AscClient
+> =>
 	Effect.gen(function* () {
 		const before = yield* readAppleReleaseState(input);
 		if (before.status === "live") return { released: false, before };
@@ -234,7 +270,9 @@ export interface LiveStates {
 }
 
 /** Not live everywhere yet: poll again. */
-class NotLiveYet extends Data.TaggedError("NotLiveYet")<{ readonly states: LiveStates }> {}
+class NotLiveYet extends Data.TaggedError("NotLiveYet")<{
+	readonly states: LiveStates;
+}> {}
 
 /**
  * Poll until the version is live on every store given (`ios`, `android`, or
@@ -264,12 +302,21 @@ export const waitUntilLive = (input: {
 
 		const poll = Effect.gen(function* () {
 			const apple = input.ios
-				? yield* readAppleReleaseState({ ios: input.ios, versionString: input.versionString })
+				? yield* readAppleReleaseState({
+						ios: input.ios,
+						versionString: input.versionString,
+					})
 				: undefined;
 			const play = input.android
-				? yield* readPlayReleaseState({ ...input.android, versionString: input.versionString })
+				? yield* readPlayReleaseState({
+						...input.android,
+						versionString: input.versionString,
+					})
 				: undefined;
-			const states: LiveStates = { ...(apple ? { apple } : {}), ...(play ? { play } : {}) };
+			const states: LiveStates = {
+				...(apple ? { apple } : {}),
+				...(play ? { play } : {}),
+			};
 			last = states;
 			if (apple && !passedReview(apple.status)) {
 				return yield* notApproved({
@@ -285,26 +332,38 @@ export const waitUntilLive = (input: {
 					state: play,
 				});
 			}
-			if ((apple?.status ?? "live") === "live" && (play?.status ?? "live") === "live")
+			if (
+				(apple?.status ?? "live") === "live" &&
+				(play?.status ?? "live") === "live"
+			)
 				return states;
 			const now = yield* Clock.currentTimeMillis;
 			if (input.onPending)
-				yield* input.onPending({ states, elapsed: Duration.millis(now - startedAt) });
+				yield* input.onPending({
+					states,
+					elapsed: Duration.millis(now - startedAt),
+				});
 			return yield* new NotLiveYet({ states });
 		});
 
 		const timedOut = () => {
 			const minutes = Duration.toMinutes(input.timeout);
 			const waiting: Array<StoreName> = [
-				...(last.apple && last.apple.status !== "live" ? (["apple"] as const) : []),
-				...(last.play && last.play.status !== "live" ? (["google"] as const) : []),
+				...(last.apple && last.apple.status !== "live"
+					? (["apple"] as const)
+					: []),
+				...(last.play && last.play.status !== "live"
+					? (["google"] as const)
+					: []),
 			];
 			return new LiveWaitTimeout({
 				versionString: input.versionString,
 				minutes,
 				waiting,
 				message: `${input.versionString} still wasn't live after ${minutes} min on: ${
-					waiting.map((s) => (s === "apple" ? "App Store" : "Google Play")).join(", ") || "?"
+					waiting
+						.map((s) => (s === "apple" ? "App Store" : "Google Play"))
+						.join(", ") || "?"
 				}`,
 			});
 		};
@@ -314,7 +373,10 @@ export const waitUntilLive = (input: {
 				schedule: Schedule.spaced(input.interval),
 				while: (e) => e._tag === "NotLiveYet",
 			}),
-			Effect.timeoutOrElse({ duration: input.timeout, orElse: () => Effect.fail(timedOut()) }),
+			Effect.timeoutOrElse({
+				duration: input.timeout,
+				orElse: () => Effect.fail(timedOut()),
+			}),
 			// The schedule never ends, so only the timeout stops the wait.
 			Effect.catchTag("NotLiveYet", () => Effect.fail(timedOut())),
 		);

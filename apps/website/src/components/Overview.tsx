@@ -75,12 +75,13 @@ export function Overview() {
 				<div>
 					<h1>space-elevator</h1>
 					<p className="hero-lead">
-						App Store and Google Play listings, screenshots and release notes, kept as files next to
-						your app. A diff before every write, and one <code>ship</code> command.
+						App Store and Google Play listings, screenshots and release notes,
+						kept as files next to your app. A diff before every write, and one{" "}
+						<code>ship</code> command.
 					</p>
 					<p className="hero-pitch">
-						We use it ourselves for our apps, and it works for us. If it's useful to you, use it, or
-						base your own tooling on it.
+						We use it ourselves for our apps, and it works for us. If it's
+						useful to you, use it, or base your own tooling on it.
 					</p>
 					<pre className="install">
 						<code>npm install --save-dev @billie-coop/space-elevator</code>
@@ -104,7 +105,11 @@ export function Overview() {
 				<h2>What it does</h2>
 				<div className="feature-grid">
 					{FEATURES.map((f) => (
-						<a key={f.command} className="feature" href={`#commands/${f.command}`}>
+						<a
+							key={f.command}
+							className="feature"
+							href={`#commands/${f.command}`}
+						>
 							<code>{f.command}</code>
 							<p>{f.text}</p>
 						</a>
@@ -116,18 +121,20 @@ export function Overview() {
 				<div>
 					<h2>Who it's for</h2>
 					<p>
-						Teams that ship iOS and Android apps and want their store listings reviewed like code:
-						in a pull request, with a diff, in the same repo as the app. It's a command line for
-						people and CI, and a TypeScript library built on{" "}
-						<a href="https://effect.website">Effect</a> for anyone building their own store tooling.
+						Teams that ship iOS and Android apps and want their store listings
+						reviewed like code: in a pull request, with a diff, in the same repo
+						as the app. It's a command line for people and CI, and a TypeScript
+						library built on <a href="https://effect.website">Effect</a> for
+						anyone building their own store tooling.
 					</p>
 				</div>
 				<div>
 					<h2>Where it stops</h2>
 					<ul>
 						<li>
-							With managed publishing on Google Play, you still publish approved changes in Play
-							Console. <a href="#commands/go-live">go-live</a> waits for them to go live.
+							With managed publishing on Google Play, you still publish approved
+							changes in Play Console. <a href="#commands/go-live">go-live</a>{" "}
+							waits for them to go live.
 						</li>
 						<li>It doesn't build, sign or upload builds.</li>
 						<li>Mac App Store apps aren't supported yet.</li>

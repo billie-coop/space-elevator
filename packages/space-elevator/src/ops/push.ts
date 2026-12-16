@@ -51,10 +51,16 @@ export interface FieldChange {
 	readonly to?: string;
 }
 
-const changed = (path: string, from: string | undefined, to: string | undefined): FieldChange[] =>
+const changed = (
+	path: string,
+	from: string | undefined,
+	to: string | undefined,
+): FieldChange[] =>
 	// An absent local value means "not managed here", not "clear it" — pushing a
 	// delete would silently wipe copy someone wrote in the console.
-	to === undefined || (from ?? "") === to ? [] : [{ path, ...(from ? { from } : {}), to }];
+	to === undefined || (from ?? "") === to
+		? []
+		: [{ path, ...(from ? { from } : {}), to }];
 
 // ---------------------------------------------------------------------------
 // Apple
@@ -85,7 +91,10 @@ export interface ApplePushPlan {
 	readonly changes: ReadonlyArray<FieldChange>;
 	readonly targets: ReadonlyArray<AppleLocaleTarget>;
 	/** Categories that differ, written onto the editable appInfo. */
-	readonly categories: { readonly primaryCategory?: string; readonly secondaryCategory?: string };
+	readonly categories: {
+		readonly primaryCategory?: string;
+		readonly secondaryCategory?: string;
+	};
 	/** The version's copyright, when it differs. */
 	readonly copyright?: string;
 	/** App Review fields that differ; no id means the version has none yet. */
@@ -104,7 +113,10 @@ export interface AppSettingsWrite {
 		readonly id: string;
 		readonly attributes: Readonly<Record<string, string | boolean>>;
 	};
-	readonly price?: { readonly baseTerritory: string; readonly pricePointId: string };
+	readonly price?: {
+		readonly baseTerritory: string;
+		readonly pricePointId: string;
+	};
 	readonly availability?:
 		| {
 				/** The app's availability has never been set: create it, listing every territory. */
@@ -117,7 +129,10 @@ export interface AppSettingsWrite {
 		  }
 		| {
 				readonly kind: "update";
-				readonly territories: ReadonlyArray<{ readonly id: string; readonly available: boolean }>;
+				readonly territories: ReadonlyArray<{
+					readonly id: string;
+					readonly available: boolean;
+				}>;
 		  };
 }
 
@@ -210,7 +225,9 @@ export const planAppleForVersion = (args: {
 	readonly versionString: string;
 }): Effect.Effect<ApplePushPlan, StoreError, AscClient> =>
 	Effect.gen(function* () {
-		const versionLocs = yield* (yield* AscClient).getVersionLocalizations(args.versionId);
+		const versionLocs = yield* (yield* AscClient).getVersionLocalizations(
+			args.versionId,
+		);
 		return yield* buildApplePlan({ ...args, versionLocs });
 	});
 
@@ -251,7 +268,9 @@ export interface ApplePushPreview {
 
 export const previewOf = (plan: ApplePushPlan): ApplePushPreview => ({
 	changes: plan.changes,
-	newLocales: plan.targets.filter((t) => !t.versionLocalizationId).map((t) => t.locale),
+	newLocales: plan.targets
+		.filter((t) => !t.versionLocalizationId)
+		.map((t) => t.locale),
 });
 
 const buildApplePlan = (args: {
@@ -271,8 +290,9 @@ const buildApplePlan = (args: {
 		// `planApple` avoids for the version half.
 		const appInfos = yield* asc.getAppInfos(appId);
 		const appInfo =
-			appInfos.find((info) => APP_INFO_EDITABLE_STATES.includes(info.appStoreState ?? "")) ??
-			appInfos[0];
+			appInfos.find((info) =>
+				APP_INFO_EDITABLE_STATES.includes(info.appStoreState ?? ""),
+			) ?? appInfos[0];
 		if (!appInfo) {
 			return yield* new StoreConfigError({
 				key: appId,
@@ -281,8 +301,12 @@ const buildApplePlan = (args: {
 		}
 
 		const appInfoLocs = yield* asc.getAppInfoLocalizationsFor(appInfo.id);
-		const versionByLocale = new Map(args.versionLocs.map((l) => [l.attributes.locale, l]));
-		const infoByLocale = new Map(appInfoLocs.map((l) => [l.attributes.locale, l]));
+		const versionByLocale = new Map(
+			args.versionLocs.map((l) => [l.attributes.locale, l]),
+		);
+		const infoByLocale = new Map(
+			appInfoLocs.map((l) => [l.attributes.locale, l]),
+		);
 
 		const changes: Array<FieldChange> = [];
 		const targets: Array<AppleLocaleTarget> = [];
@@ -302,7 +326,9 @@ const buildApplePlan = (args: {
 
 		// A preview of a version that does not exist yet has no id to read from.
 		const liveVersion = args.versionId
-			? (yield* asc.getAppStoreVersions(appId)).find((v) => v.id === args.versionId)
+			? (yield* asc.getAppStoreVersions(appId)).find(
+					(v) => v.id === args.versionId,
+				)
 			: undefined;
 		const versionAttrs: Record<string, string> = {};
 		diffInto({
@@ -314,7 +340,9 @@ const buildApplePlan = (args: {
 			to: ios.copyright,
 		});
 
-		const liveReview = args.versionId ? yield* asc.getReviewDetail(args.versionId) : undefined;
+		const liveReview = args.versionId
+			? yield* asc.getReviewDetail(args.versionId)
+			: undefined;
 		const reviewText: Record<string, string> = {};
 		for (const name of REVIEW_TEXT_FIELDS) {
 			diffInto({
@@ -336,7 +364,9 @@ const buildApplePlan = (args: {
 		changes.push(...demoChange);
 		const reviewAttributes: ReviewDetailAttributes = {
 			...reviewText,
-			...(demoChange.length && localDemo !== undefined ? { demoAccountRequired: localDemo } : {}),
+			...(demoChange.length && localDemo !== undefined
+				? { demoAccountRequired: localDemo }
+				: {}),
 		};
 
 		for (const [locale, listing] of Object.entries(ios.locales)) {
@@ -350,10 +380,23 @@ const buildApplePlan = (args: {
 				name: string,
 				from: string | undefined,
 				to: string | undefined,
-			) => diffInto({ changes, out, path: `ios.${locale}.${name}`, field: name, from, to });
+			) =>
+				diffInto({
+					changes,
+					out,
+					path: `ios.${locale}.${name}`,
+					field: name,
+					from,
+					to,
+				});
 
 			field(appInfoAttrs, "name", liveInfo?.name ?? undefined, listing.name);
-			field(appInfoAttrs, "subtitle", liveInfo?.subtitle ?? undefined, listing.subtitle);
+			field(
+				appInfoAttrs,
+				"subtitle",
+				liveInfo?.subtitle ?? undefined,
+				listing.subtitle,
+			);
 			field(
 				appInfoAttrs,
 				"privacyPolicyUrl",
@@ -366,17 +409,42 @@ const buildApplePlan = (args: {
 				liveInfo?.privacyPolicyText ?? undefined,
 				listing.privacyPolicyText,
 			);
-			field(version, "description", liveVersion?.description ?? undefined, listing.description);
-			field(version, "keywords", liveVersion?.keywords ?? undefined, listing.keywords);
+			field(
+				version,
+				"description",
+				liveVersion?.description ?? undefined,
+				listing.description,
+			);
+			field(
+				version,
+				"keywords",
+				liveVersion?.keywords ?? undefined,
+				listing.keywords,
+			);
 			field(
 				version,
 				"promotionalText",
 				liveVersion?.promotionalText ?? undefined,
 				listing.promotionalText,
 			);
-			field(version, "whatsNew", liveVersion?.whatsNew ?? undefined, listing.whatsNew);
-			field(version, "marketingUrl", liveVersion?.marketingUrl ?? undefined, listing.marketingUrl);
-			field(version, "supportUrl", liveVersion?.supportUrl ?? undefined, listing.supportUrl);
+			field(
+				version,
+				"whatsNew",
+				liveVersion?.whatsNew ?? undefined,
+				listing.whatsNew,
+			);
+			field(
+				version,
+				"marketingUrl",
+				liveVersion?.marketingUrl ?? undefined,
+				listing.marketingUrl,
+			);
+			field(
+				version,
+				"supportUrl",
+				liveVersion?.supportUrl ?? undefined,
+				listing.supportUrl,
+			);
 
 			const versionLocalizationId = versionByLocale.get(locale)?.id;
 			const appInfoLocalizationId = infoByLocale.get(locale)?.id;
@@ -396,7 +464,12 @@ const buildApplePlan = (args: {
 			});
 		}
 
-		const settings = yield* planAppSettings({ ios, appId, appInfoId: appInfo.id, changes });
+		const settings = yield* planAppSettings({
+			ios,
+			appId,
+			appInfoId: appInfo.id,
+			changes,
+		});
 
 		return {
 			appId,
@@ -406,7 +479,9 @@ const buildApplePlan = (args: {
 			changes,
 			targets,
 			categories,
-			...(versionAttrs.copyright !== undefined ? { copyright: versionAttrs.copyright } : {}),
+			...(versionAttrs.copyright !== undefined
+				? { copyright: versionAttrs.copyright }
+				: {}),
 			review: {
 				...(liveReview ? { reviewDetailId: liveReview.id } : {}),
 				attributes: reviewAttributes,
@@ -417,10 +492,14 @@ const buildApplePlan = (args: {
 
 /** Apple returns the questionnaire's answers as strings and booleans; anything else reads as unset. */
 const answerText = (value: unknown): string | undefined =>
-	typeof value === "string" || typeof value === "boolean" ? String(value) : undefined;
+	typeof value === "string" || typeof value === "boolean"
+		? String(value)
+		: undefined;
 
-const priceText = (price: { readonly baseTerritory?: string; readonly customerPrice?: string }) =>
-	`${price.customerPrice ?? "?"} in ${price.baseTerritory ?? "?"}`;
+const priceText = (price: {
+	readonly baseTerritory?: string;
+	readonly customerPrice?: string;
+}) => `${price.customerPrice ?? "?"} in ${price.baseTerritory ?? "?"}`;
 
 /** Territory codes in a change line; past ten, just the count. */
 const territoryList = (codes: ReadonlyArray<string>) =>
@@ -465,12 +544,19 @@ const planAppSettings = (args: {
 				changes.push(...diff);
 				if (diff.length) attributes[field] = value;
 			}
-			if (Object.keys(attributes).length) ageRating = { id: live.id, attributes };
+			if (Object.keys(attributes).length)
+				ageRating = { id: live.id, attributes };
 		}
 
-		const price = ios.price ? yield* planPrice({ appId, price: ios.price, changes }) : undefined;
+		const price = ios.price
+			? yield* planPrice({ appId, price: ios.price, changes })
+			: undefined;
 		const availability = ios.availability
-			? yield* planAvailability({ appId, availability: ios.availability, changes })
+			? yield* planAvailability({
+					appId,
+					availability: ios.availability,
+					changes,
+				})
 			: undefined;
 
 		return {
@@ -520,7 +606,8 @@ const planAvailability = (args: {
 		const asc = yield* AscClient;
 		const { territories, availableInNewTerritories } = args.availability;
 		const live = yield* asc.getAvailability(args.appId);
-		const all = territories === "all" || !live ? yield* asc.listTerritories : [];
+		const all =
+			territories === "all" || !live ? yield* asc.listTerritories : [];
 		const wanted = new Set(territories === "all" ? all : territories);
 
 		if (!live) {
@@ -531,7 +618,10 @@ const planAvailability = (args: {
 			return {
 				kind: "create",
 				availableInNewTerritories,
-				territories: all.map((territory) => ({ territory, available: wanted.has(territory) })),
+				territories: all.map((territory) => ({
+					territory,
+					available: wanted.has(territory),
+				})),
 			};
 		}
 
@@ -552,12 +642,19 @@ const planAvailability = (args: {
 				message: `App Store Connect's availability doesn't list ${territoryList(unlisted)}`,
 			});
 		}
-		const flips = live.territories.filter((t) => wanted.has(t.territory) !== t.available);
+		const flips = live.territories.filter(
+			(t) => wanted.has(t.territory) !== t.available,
+		);
 		if (!flips.length) return undefined;
 		const on = flips.filter((t) => !t.available).map((t) => t.territory);
 		const off = flips.filter((t) => t.available).map((t) => t.territory);
-		if (on.length) args.changes.push({ path: "ios.availability.on", to: territoryList(on) });
-		if (off.length) args.changes.push({ path: "ios.availability.off", to: territoryList(off) });
+		if (on.length)
+			args.changes.push({ path: "ios.availability.on", to: territoryList(on) });
+		if (off.length)
+			args.changes.push({
+				path: "ios.availability.off",
+				to: territoryList(off),
+			});
 		return {
 			kind: "update",
 			territories: flips.map((t) => ({ id: t.id, available: !t.available })),
@@ -635,7 +732,10 @@ export const applyApple = (
 
 		const fields: Array<string> = [];
 		if (Object.keys(plan.categories).length > 0) {
-			yield* asc.setAppInfoCategories({ appInfoId: plan.appInfoId, ...plan.categories });
+			yield* asc.setAppInfoCategories({
+				appInfoId: plan.appInfoId,
+				...plan.categories,
+			});
 			fields.push("categories");
 		}
 		if (plan.copyright !== undefined) {
@@ -662,7 +762,10 @@ export const applyApple = (
 
 		const { settings } = plan;
 		if (settings.contentRights) {
-			yield* asc.setContentRights({ appId: plan.appId, contentRights: settings.contentRights });
+			yield* asc.setContentRights({
+				appId: plan.appId,
+				contentRights: settings.contentRights,
+			});
 			fields.push("contentRights");
 		}
 		if (settings.ageRating) {
@@ -686,7 +789,10 @@ export const applyApple = (
 			fields.push("availability");
 		} else if (availability?.kind === "update") {
 			for (const t of availability.territories) {
-				yield* asc.setTerritoryAvailable({ territoryAvailabilityId: t.id, available: t.available });
+				yield* asc.setTerritoryAvailable({
+					territoryAvailabilityId: t.id,
+					available: t.available,
+				});
 			}
 			fields.push("availability");
 		}
@@ -705,7 +811,12 @@ export interface PlayPushPlan {
 	readonly details?: PlayDetails;
 }
 
-const detailKeys = ["defaultLanguage", "contactEmail", "contactWebsite", "contactPhone"] as const;
+const detailKeys = [
+	"defaultLanguage",
+	"contactEmail",
+	"contactWebsite",
+	"contactPhone",
+] as const;
 
 export const planPlay = (
 	android: PlayStoreConfig,
@@ -724,7 +835,11 @@ export const planPlay = (
 		for (const [language, listing] of Object.entries(android.locales)) {
 			const live = liveByLanguage.get(language);
 			const localChanges = [
-				...changed(`android.${language}.title`, live?.title ?? undefined, listing.title),
+				...changed(
+					`android.${language}.title`,
+					live?.title ?? undefined,
+					listing.title,
+				),
 				...changed(
 					`android.${language}.shortDescription`,
 					live?.shortDescription ?? undefined,
@@ -735,7 +850,11 @@ export const planPlay = (
 					live?.fullDescription ?? undefined,
 					listing.fullDescription,
 				),
-				...changed(`android.${language}.video`, live?.video ?? undefined, listing.video),
+				...changed(
+					`android.${language}.video`,
+					live?.video ?? undefined,
+					listing.video,
+				),
 			];
 			if (localChanges.length === 0) continue;
 
@@ -782,7 +901,11 @@ export const applyPlay = (
 		// Opening an edit and committing it with nothing in it is a no-op that still
 		// shows up as a change in the Play console's history.
 		if (plan.listings.length === 0 && !plan.details) {
-			return { languages: [], detailsWritten: false, committed: false } satisfies PlayPushResult;
+			return {
+				languages: [],
+				detailsWritten: false,
+				committed: false,
+			} satisfies PlayPushResult;
 		}
 		return yield* play.updateListings({
 			packageName: plan.packageName,

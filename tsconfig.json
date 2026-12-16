@@ -1,4 +1,7 @@
 {
 	"files": [],
-	"references": [{ "path": "packages/space-elevator" }, { "path": "apps/website" }]
+	"references": [
+		{ "path": "packages/space-elevator" },
+		{ "path": "apps/website" }
+	]
 }

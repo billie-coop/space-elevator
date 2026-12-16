@@ -6,7 +6,11 @@ import { AppleAuthLive } from "../../src/auth/AppleAuth";
 import { GoogleAuthLive } from "../../src/auth/GoogleAuth";
 import { type AscClient, AscClientLive } from "../../src/clients/AscClient";
 import { type PlayClient, PlayClientLive } from "../../src/clients/PlayClient";
-import { HttpClientTest, type HttpRequest, type HttpResponse } from "../../src/http/HttpClient";
+import {
+	HttpClientTest,
+	type HttpRequest,
+	type HttpResponse,
+} from "../../src/http/HttpClient";
 import {
 	appleReleaseStatus,
 	type LiveStates,
@@ -17,7 +21,10 @@ import {
 	releaseApprovedAppleVersion,
 	waitUntilLive,
 } from "../../src/ops/release-state";
-import type { AppleStoreConfig, PlayStoreConfig } from "../../src/schema/store-config";
+import type {
+	AppleStoreConfig,
+	PlayStoreConfig,
+} from "../../src/schema/store-config";
 
 const ec = generateKeyPairSync("ec", {
 	namedCurve: "P-256",
@@ -53,7 +60,12 @@ interface Recorded {
 	readonly body?: string | Uint8Array;
 }
 
-type Version = { id: string; versionString: string; state: string; platform?: string };
+type Version = {
+	id: string;
+	versionString: string;
+	state: string;
+	platform?: string;
+};
 
 /** App Store Connect and Play as these pieces read them; records every request. */
 const makeBackend = (opts: {
@@ -73,7 +85,11 @@ const makeBackend = (opts: {
 		const { method, url, body } = req;
 		calls.push({ method, url, body });
 		if (url.includes("oauth2.googleapis.com/token")) {
-			return json(200, { access_token: "ya29.fake", expires_in: 3600, token_type: "Bearer" });
+			return json(200, {
+				access_token: "ya29.fake",
+				expires_in: 3600,
+				token_type: "Bearer",
+			});
 		}
 		if (method === "GET" && url.includes("/appStoreVersions?")) {
 			const versions = nth(opts.versionsByPoll ?? [[]], appleReads++) ?? [];
@@ -90,17 +106,28 @@ const makeBackend = (opts: {
 				})),
 			});
 		}
-		const phased = /\/v1\/appStoreVersions\/([^/]+)\/appStoreVersionPhasedRelease$/.exec(url);
+		const phased =
+			/\/v1\/appStoreVersions\/([^/]+)\/appStoreVersionPhasedRelease$/.exec(
+				url,
+			);
 		if (method === "GET" && phased) {
 			const state = opts.phased?.[phased[1] ?? ""];
 			return state
 				? json(200, {
-						data: { id: `phased-${phased[1]}`, attributes: { phasedReleaseState: state } },
+						data: {
+							id: `phased-${phased[1]}`,
+							attributes: { phasedReleaseState: state },
+						},
 					})
 				: json(404, { errors: [{ status: "404" }] });
 		}
-		if (method === "POST" && url.endsWith("/v1/appStoreVersionReleaseRequests")) {
-			return json(201, { data: { id: "rr-1", type: "appStoreVersionReleaseRequests" } });
+		if (
+			method === "POST" &&
+			url.endsWith("/v1/appStoreVersionReleaseRequests")
+		) {
+			return json(201, {
+				data: { id: "rr-1", type: "appStoreVersionReleaseRequests" },
+			});
 		}
 		if (method === "GET" && /\/tracks\/[^/]+\/releases$/.test(url)) {
 			return json(200, { releases: nth(opts.playByPoll ?? [[]], playReads++) });
@@ -137,7 +164,13 @@ const ios: AppleStoreConfig = {
 };
 const android: PlayStoreConfig = {
 	packageName: "com.example.app",
-	locales: { "en-US": { title: "Example App", shortDescription: "x", fullDescription: "x" } },
+	locales: {
+		"en-US": {
+			title: "Example App",
+			shortDescription: "x",
+			fullDescription: "x",
+		},
+	},
 };
 
 const v = (state: string, extra: Partial<Version> = {}): Version => ({
@@ -146,7 +179,11 @@ const v = (state: string, extra: Partial<Version> = {}): Version => ({
 	state,
 	...extra,
 });
-const playRelease = (state: string, versionCode = 42, name = `${versionCode} (1.29.0)`) => ({
+const playRelease = (
+	state: string,
+	versionCode = 42,
+	name = `${versionCode} (1.29.0)`,
+) => ({
 	releaseName: name,
 	track: "production",
 	releaseLifecycleState: `${P}${state}`,
@@ -155,7 +192,9 @@ const playRelease = (state: string, versionCode = 42, name = `${versionCode} (1.
 
 /** Every request that could change a store: anything but a GET, bar Google's token exchange. */
 const writes = (calls: ReadonlyArray<Recorded>) =>
-	calls.filter((c) => c.method !== "GET" && !c.url.includes("oauth2.googleapis.com"));
+	calls.filter(
+		(c) => c.method !== "GET" && !c.url.includes("oauth2.googleapis.com"),
+	);
 
 describe("store states", () => {
 	it("reads App Store states as release statuses", () => {
@@ -179,19 +218,28 @@ describe("store states", () => {
 describe("matchPlayRelease", () => {
 	const releases = [
 		{ name: "43 (1.29.1)", state: `${P}IN_REVIEW`, versionCodes: ["43"] },
-		{ name: "42 (1.29.0)", state: `${P}APPROVED_NOT_PUBLISHED`, versionCodes: ["42"] },
+		{
+			name: "42 (1.29.0)",
+			state: `${P}APPROVED_NOT_PUBLISHED`,
+			versionCodes: ["42"],
+		},
 		{ name: "41 (11.29.0)", state: `${P}PUBLISHED`, versionCodes: ["41"] },
 	];
 
 	it("matches by versionCode when it is known", () => {
-		expect(matchPlayRelease({ releases, versionString: "9.9.9", versionCode: "43" })?.name).toBe(
-			"43 (1.29.1)",
-		);
+		expect(
+			matchPlayRelease({ releases, versionString: "9.9.9", versionCode: "43" })
+				?.name,
+		).toBe("43 (1.29.1)");
 	});
 
 	it("matches the version in the release name, not a longer number", () => {
-		expect(matchPlayRelease({ releases, versionString: "1.29.0" })?.name).toBe("42 (1.29.0)");
-		expect(matchPlayRelease({ releases, versionString: "1.29" })).toBeUndefined();
+		expect(matchPlayRelease({ releases, versionString: "1.29.0" })?.name).toBe(
+			"42 (1.29.0)",
+		);
+		expect(
+			matchPlayRelease({ releases, versionString: "1.29" }),
+		).toBeUndefined();
 	});
 
 	it("prefers a published match", () => {
@@ -199,9 +247,9 @@ describe("matchPlayRelease", () => {
 			{ name: "1.29.0 retry", state: `${P}DRAFT`, versionCodes: [] },
 			{ name: "1.29.0", state: `${P}PUBLISHED`, versionCodes: [] },
 		];
-		expect(matchPlayRelease({ releases: twice, versionString: "1.29.0" })?.state).toBe(
-			`${P}PUBLISHED`,
-		);
+		expect(
+			matchPlayRelease({ releases: twice, versionString: "1.29.0" })?.state,
+		).toBe(`${P}PUBLISHED`);
 	});
 });
 
@@ -216,7 +264,10 @@ describe("reading release state", () => {
 			],
 			phased: { "ver-1": "INACTIVE" },
 		});
-		const state = await run(readAppleReleaseState({ ios, versionString: "1.29.0" }), handler);
+		const state = await run(
+			readAppleReleaseState({ ios, versionString: "1.29.0" }),
+			handler,
+		);
 		expect(state).toEqual({
 			status: "approved",
 			state: "PENDING_DEVELOPER_RELEASE",
@@ -229,20 +280,32 @@ describe("reading release state", () => {
 
 	it("reports an App Store version that does not exist as missing", async () => {
 		const { handler } = makeBackend({
-			versionsByPoll: [[v("READY_FOR_DISTRIBUTION", { versionString: "1.28.0" })]],
+			versionsByPoll: [
+				[v("READY_FOR_DISTRIBUTION", { versionString: "1.28.0" })],
+			],
 		});
-		const state = await run(readAppleReleaseState({ ios, versionString: "1.29.0" }), handler);
+		const state = await run(
+			readAppleReleaseState({ ios, versionString: "1.29.0" }),
+			handler,
+		);
 		expect(state.status).toBe("missing");
 	});
 
 	it("reads Play's production track by default, with GETs only", async () => {
 		const { calls, handler } = makeBackend({
 			playByPoll: [
-				[playRelease("IN_REVIEW", 43, "43 (1.29.1)"), playRelease("APPROVED_NOT_PUBLISHED")],
+				[
+					playRelease("IN_REVIEW", 43, "43 (1.29.1)"),
+					playRelease("APPROVED_NOT_PUBLISHED"),
+				],
 			],
 		});
 		const state = await run(
-			readPlayReleaseState({ android, versionString: "1.29.0", versionCode: "42" }),
+			readPlayReleaseState({
+				android,
+				versionString: "1.29.0",
+				versionCode: "42",
+			}),
 			handler,
 		);
 		expect(state).toMatchObject({
@@ -251,7 +314,11 @@ describe("reading release state", () => {
 			release: { name: "42 (1.29.0)", versionCodes: ["42"] },
 		});
 		expect(
-			calls.some((c) => c.url.endsWith("/applications/com.example.app/tracks/production/releases")),
+			calls.some((c) =>
+				c.url.endsWith(
+					"/applications/com.example.app/tracks/production/releases",
+				),
+			),
 		).toBe(true);
 		expect(writes(calls)).toEqual([]);
 	});
@@ -263,14 +330,21 @@ describe("reading release state", () => {
 			handler,
 		);
 		expect(state).toEqual({ status: "missing", track: "beta" });
-		expect(calls.some((c) => c.url.endsWith("/tracks/beta/releases"))).toBe(true);
+		expect(calls.some((c) => c.url.endsWith("/tracks/beta/releases"))).toBe(
+			true,
+		);
 	});
 });
 
 describe("releaseApprovedAppleVersion", () => {
 	it("sends one release request for the approved version", async () => {
-		const { calls, handler } = makeBackend({ versionsByPoll: [[v("PENDING_DEVELOPER_RELEASE")]] });
-		const r = await run(releaseApprovedAppleVersion({ ios, versionString: "1.29.0" }), handler);
+		const { calls, handler } = makeBackend({
+			versionsByPoll: [[v("PENDING_DEVELOPER_RELEASE")]],
+		});
+		const r = await run(
+			releaseApprovedAppleVersion({ ios, versionString: "1.29.0" }),
+			handler,
+		);
 		expect(r.released).toBe(true);
 		const sent = writes(calls);
 		expect(sent).toHaveLength(1);
@@ -281,22 +355,33 @@ describe("releaseApprovedAppleVersion", () => {
 		expect(JSON.parse(String(sent[0]?.body))).toEqual({
 			data: {
 				type: "appStoreVersionReleaseRequests",
-				relationships: { appStoreVersion: { data: { type: "appStoreVersions", id: "ver-1" } } },
+				relationships: {
+					appStoreVersion: { data: { type: "appStoreVersions", id: "ver-1" } },
+				},
 			},
 		});
 	});
 
 	it("does nothing for a version that is already live", async () => {
-		const { calls, handler } = makeBackend({ versionsByPoll: [[v("READY_FOR_DISTRIBUTION")]] });
-		const r = await run(releaseApprovedAppleVersion({ ios, versionString: "1.29.0" }), handler);
+		const { calls, handler } = makeBackend({
+			versionsByPoll: [[v("READY_FOR_DISTRIBUTION")]],
+		});
+		const r = await run(
+			releaseApprovedAppleVersion({ ios, versionString: "1.29.0" }),
+			handler,
+		);
 		expect(r.released).toBe(false);
 		expect(writes(calls)).toEqual([]);
 	});
 
 	it("refuses a version still in review, sending nothing", async () => {
-		const { calls, handler } = makeBackend({ versionsByPoll: [[v("IN_REVIEW")]] });
+		const { calls, handler } = makeBackend({
+			versionsByPoll: [[v("IN_REVIEW")]],
+		});
 		const error = await run(
-			Effect.flip(releaseApprovedAppleVersion({ ios, versionString: "1.29.0" })),
+			Effect.flip(
+				releaseApprovedAppleVersion({ ios, versionString: "1.29.0" }),
+			),
 			handler,
 		);
 		expect(error._tag).toBe("VersionNotApproved");
@@ -320,7 +405,9 @@ describe("waitUntilLive", () => {
 				const fiber = yield* waitUntilLive({
 					versionString: "1.29.0",
 					...(opts.apple === false ? {} : { ios }),
-					...(opts.play === false ? {} : { android: { android, versionCode: "42" } }),
+					...(opts.play === false
+						? {}
+						: { android: { android, versionCode: "42" } }),
 					timeout: Duration.minutes(opts.minutes),
 					interval: Duration.seconds(30),
 					onPending: ({ states }) => Effect.sync(() => pending.push(states)),
@@ -336,7 +423,10 @@ describe("waitUntilLive", () => {
 
 	it("polls until both stores report the version live", async () => {
 		const { calls, handler } = makeBackend({
-			versionsByPoll: [[v("PROCESSING_FOR_DISTRIBUTION")], [v("READY_FOR_DISTRIBUTION")]],
+			versionsByPoll: [
+				[v("PROCESSING_FOR_DISTRIBUTION")],
+				[v("READY_FOR_DISTRIBUTION")],
+			],
 			playByPoll: [
 				[playRelease("APPROVED_NOT_PUBLISHED")],
 				[playRelease("APPROVED_NOT_PUBLISHED")],
@@ -350,12 +440,17 @@ describe("waitUntilLive", () => {
 			expect(result.success.apple?.status).toBe("live");
 			expect(result.success.play?.status).toBe("live");
 		}
-		expect(pending.map((s) => s.play?.status)).toEqual(["approved", "approved"]);
+		expect(pending.map((s) => s.play?.status)).toEqual([
+			"approved",
+			"approved",
+		]);
 		expect(writes(calls)).toEqual([]);
 	});
 
 	it("waits for one store only when given one", async () => {
-		const { calls, handler } = makeBackend({ playByPoll: [[playRelease("PUBLISHED")]] });
+		const { calls, handler } = makeBackend({
+			playByPoll: [[playRelease("PUBLISHED")]],
+		});
 		const result = await wait(handler, { minutes: 30, polls: 0, apple: false });
 		expect(result._tag).toBe("Success");
 		expect(calls.some((c) => c.url.includes("appstoreconnect"))).toBe(false);
@@ -368,7 +463,10 @@ describe("waitUntilLive", () => {
 		});
 		const result = await wait(handler, { minutes: 1, polls: 3 });
 		expect(result._tag).toBe("Failure");
-		if (result._tag === "Failure" && result.failure._tag === "LiveWaitTimeout") {
+		if (
+			result._tag === "Failure" &&
+			result.failure._tag === "LiveWaitTimeout"
+		) {
 			expect(result.failure.waiting).toEqual(["google"]);
 			expect(result.failure.message).toContain("Google Play");
 		} else expect.fail("expected LiveWaitTimeout");
@@ -377,11 +475,17 @@ describe("waitUntilLive", () => {
 	it("stops at once when a store has not passed review", async () => {
 		const { handler } = makeBackend({
 			versionsByPoll: [[v("PENDING_DEVELOPER_RELEASE")]],
-			playByPoll: [[playRelease("APPROVED_NOT_PUBLISHED")], [playRelease("NOT_APPROVED")]],
+			playByPoll: [
+				[playRelease("APPROVED_NOT_PUBLISHED")],
+				[playRelease("NOT_APPROVED")],
+			],
 		});
 		const result = await wait(handler, { minutes: 30, polls: 1 });
 		expect(result._tag).toBe("Failure");
-		if (result._tag === "Failure" && result.failure._tag === "VersionNotApproved") {
+		if (
+			result._tag === "Failure" &&
+			result.failure._tag === "VersionNotApproved"
+		) {
 			expect(result.failure.store).toBe("google");
 			expect(result.failure.status).toBe("rejected");
 		} else expect.fail("expected VersionNotApproved");

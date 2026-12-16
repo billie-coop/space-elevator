@@ -1,8 +1,16 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Effect, Schema } from "effect";
-import { type AscAppStoreVersion, type AscBuild, AscClient } from "../clients/AscClient";
-import { PlayClient, type PlayReleaseNote, type PlayReleaseSummary } from "../clients/PlayClient";
+import {
+	type AscAppStoreVersion,
+	type AscBuild,
+	AscClient,
+} from "../clients/AscClient";
+import {
+	PlayClient,
+	type PlayReleaseNote,
+	type PlayReleaseSummary,
+} from "../clients/PlayClient";
 import { StoreConfigError, type StoreError } from "../errors";
 import {
 	type AppleStoreConfig,
@@ -41,7 +49,10 @@ export interface AppleReleaseResult {
 	/** The number the reused version had before this run renamed it. */
 	readonly renamedFrom?: string;
 	/** Set when a processed (VALID) build was found and attached. */
-	readonly buildAttached?: { readonly id: string; readonly buildNumber?: string };
+	readonly buildAttached?: {
+		readonly id: string;
+		readonly buildNumber?: string;
+	};
 	/** A build exists for this version but is still processing — re-run shortly. */
 	readonly buildPending: boolean;
 	/** Locales whose what's-new was written from the JSON. */
@@ -53,7 +64,9 @@ const ExpoAppJson = Schema.fromJsonString(
 	Schema.Struct({
 		expo: Schema.Struct({
 			version: Schema.optional(Schema.String),
-			android: Schema.optional(Schema.Struct({ versionCode: Schema.optional(Schema.Finite) })),
+			android: Schema.optional(
+				Schema.Struct({ versionCode: Schema.optional(Schema.Finite) }),
+			),
 		}),
 	}),
 );
@@ -67,13 +80,20 @@ const readAppJson = (appDir: string) => {
 				cause instanceof Error ? cause.message : String(cause)
 			}`,
 		});
-	return Effect.try({ try: () => readFileSync(path, "utf8"), catch: fail }).pipe(
-		Effect.flatMap((text) => Schema.decodeEffect(ExpoAppJson)(text).pipe(Effect.mapError(fail))),
+	return Effect.try({
+		try: () => readFileSync(path, "utf8"),
+		catch: fail,
+	}).pipe(
+		Effect.flatMap((text) =>
+			Schema.decodeEffect(ExpoAppJson)(text).pipe(Effect.mapError(fail)),
+		),
 	);
 };
 
 /** Read `<appDir>/app.json` → `expo.version` (the marketing version the app was built with). */
-export const readExpoVersion = (appDir: string): Effect.Effect<string, StoreConfigError> =>
+export const readExpoVersion = (
+	appDir: string,
+): Effect.Effect<string, StoreConfigError> =>
 	readAppJson(appDir).pipe(
 		Effect.flatMap(({ expo }) =>
 			expo.version
@@ -126,7 +146,9 @@ export const readReleaseVersion = (input: {
 };
 
 /** The ASC app id from config, or looked up by bundle id when `pull` has not filled it in. */
-export const resolveAppId = (ios: AppleStoreConfig): Effect.Effect<string, StoreError, AscClient> =>
+export const resolveAppId = (
+	ios: AppleStoreConfig,
+): Effect.Effect<string, StoreError, AscClient> =>
 	Effect.gen(function* () {
 		if (ios.appId) return ios.appId;
 		const app = yield* (yield* AscClient).getAppByBundleId(ios.bundleId);
@@ -147,7 +169,9 @@ export const pickReleaseVersion = (input: {
 	readonly versions: ReadonlyArray<AscAppStoreVersion>;
 	readonly versionString: string;
 }): Effect.Effect<AscAppStoreVersion | undefined, StoreConfigError> => {
-	const existing = input.versions.find((v) => v.attributes.versionString === input.versionString);
+	const existing = input.versions.find(
+		(v) => v.attributes.versionString === input.versionString,
+	);
 	if (!existing) return Effect.undefined;
 	const state = existing.attributes.appStoreState ?? "UNKNOWN";
 	return ASC_EDITABLE_STATES.includes(state)
@@ -195,7 +219,10 @@ export const ensureReleaseVersion = (input: {
 	Effect.gen(function* () {
 		const asc = yield* AscClient;
 		const versions = yield* asc.getAppStoreVersions(input.appId);
-		const existing = yield* pickReleaseVersion({ versions, versionString: input.versionString });
+		const existing = yield* pickReleaseVersion({
+			versions,
+			versionString: input.versionString,
+		});
 		if (existing) return { version: existing, created: false };
 		const renamable = findRenamableVersion({
 			versions,
@@ -209,7 +236,10 @@ export const ensureReleaseVersion = (input: {
 			return {
 				version: {
 					...renamable,
-					attributes: { ...renamable.attributes, versionString: input.versionString },
+					attributes: {
+						...renamable.attributes,
+						versionString: input.versionString,
+					},
 				},
 				created: false,
 				renamedFrom: renamable.attributes.versionString ?? "?",
@@ -239,16 +269,26 @@ export const previewReleaseApple = (input: {
 		const asc = yield* AscClient;
 		const appId = yield* resolveAppId(input.ios);
 		const versions = yield* asc.getAppStoreVersions(appId);
-		const existing = yield* pickReleaseVersion({ versions, versionString: input.versionString });
+		const existing = yield* pickReleaseVersion({
+			versions,
+			versionString: input.versionString,
+		});
 		const renamable = existing
 			? undefined
 			: findRenamableVersion({ versions, versionString: input.versionString });
 		const target = existing ?? renamable;
-		const builds = yield* asc.findBuilds({ appId, versionString: input.versionString });
+		const builds = yield* asc.findBuilds({
+			appId,
+			versionString: input.versionString,
+		});
 		return {
 			appId,
-			...(target ? { existingState: target.attributes.appStoreState ?? "?" } : {}),
-			...(renamable ? { renameFrom: renamable.attributes.versionString ?? "?" } : {}),
+			...(target
+				? { existingState: target.attributes.appStoreState ?? "?" }
+				: {}),
+			...(renamable
+				? { renameFrom: renamable.attributes.versionString ?? "?" }
+				: {}),
 			builds,
 			whatsNewLocales: Object.entries(input.ios.locales)
 				.filter(([, l]) => l.whatsNew)
@@ -288,7 +328,10 @@ export const releaseApple = (input: {
 		let buildAttached: AppleReleaseResult["buildAttached"];
 		let buildPending = false;
 		if (valid) {
-			yield* asc.setVersionBuild({ appStoreVersionId: versionId, buildId: valid.id });
+			yield* asc.setVersionBuild({
+				appStoreVersionId: versionId,
+				buildId: valid.id,
+			});
 			buildAttached = { id: valid.id, buildNumber: valid.buildNumber };
 		} else if (builds.length > 0) {
 			buildPending = true;
@@ -300,7 +343,10 @@ export const releaseApple = (input: {
 		for (const loc of locs) {
 			const whatsNew = ios.locales[loc.attributes.locale]?.whatsNew;
 			if (whatsNew) {
-				yield* asc.updateVersionLocalization({ localizationId: loc.id, attributes: { whatsNew } });
+				yield* asc.updateVersionLocalization({
+					localizationId: loc.id,
+					attributes: { whatsNew },
+				});
 				whatsNewLocales.push(loc.attributes.locale);
 			}
 		}

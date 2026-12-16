@@ -52,7 +52,10 @@ describe("AppleAuth", () => {
 		const error = await Effect.runPromise(
 			program.pipe(
 				Effect.provide(Layer.merge(AppleAuthLive, TestClock.layer())),
-				Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv({ env: {} })),
+				Effect.provideService(
+					ConfigProvider.ConfigProvider,
+					ConfigProvider.fromEnv({ env: {} }),
+				),
 			),
 		);
 		expect(error._tag).toBe("StoreConfigError");

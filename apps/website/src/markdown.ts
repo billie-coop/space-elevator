@@ -37,7 +37,8 @@ const unescapeHtml = (html: string): string =>
 const renderOutput = (text: string): string => {
 	const lines = text.split("\n").map((line) => {
 		const escaped = escapeHtml(line);
-		if (/^\s+~ /.test(line)) return `<span class="out-change">${escaped}</span>`;
+		if (/^\s+~ /.test(line))
+			return `<span class="out-change">${escaped}</span>`;
 		if (/^\s+→ /.test(line)) return `<span class="out-add">${escaped}</span>`;
 		return escaped;
 	});
@@ -62,7 +63,8 @@ export const renderPage = (pageId: string, markdown: string): RenderedPage => {
 					return "";
 				}
 				const id = `${pageId}/${slugify(plain)}`;
-				if (depth === 2 || depth === 3) toc.push({ id, text: plain, level: depth });
+				if (depth === 2 || depth === 3)
+					toc.push({ id, text: plain, level: depth });
 				return `<h${depth} id="${id}">${inline}</h${depth}>\n`;
 			},
 			link({ href, tokens }) {

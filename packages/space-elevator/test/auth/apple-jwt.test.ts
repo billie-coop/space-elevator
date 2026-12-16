@@ -1,6 +1,10 @@
 import { generateKeyPairSync, verify } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
-import { APPLE_AUDIENCE, APPLE_MAX_TTL_SECONDS, signAppleJwt } from "../../src/auth/apple-jwt";
+import {
+	APPLE_AUDIENCE,
+	APPLE_MAX_TTL_SECONDS,
+	signAppleJwt,
+} from "../../src/auth/apple-jwt";
 
 const decodeSegment = (seg: string): Record<string, unknown> =>
 	JSON.parse(Buffer.from(seg, "base64url").toString("utf8"));
@@ -26,7 +30,11 @@ describe("signAppleJwt", () => {
 		expect(headerSeg && payloadSeg && sigSeg).toBeTruthy();
 
 		const header = decodeSegment(headerSeg as string);
-		expect(header).toMatchObject({ alg: "ES256", kid: "KEY123ABC9", typ: "JWT" });
+		expect(header).toMatchObject({
+			alg: "ES256",
+			kid: "KEY123ABC9",
+			typ: "JWT",
+		});
 
 		const payload = decodeSegment(payloadSeg as string);
 		expect(payload).toMatchObject({

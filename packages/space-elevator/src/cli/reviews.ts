@@ -31,7 +31,9 @@ const guarded = (program: Program): Program =>
 	requireCreds.pipe(Effect.andThen(program), reportFailure);
 
 const appDirArg = Argument.String("app-dir").pipe(
-	Argument.withDescription("The app folder that holds stores/ (default: the current folder)"),
+	Argument.withDescription(
+		"The app folder that holds stores/ (default: the current folder)",
+	),
 	Argument.withDefault("."),
 );
 const jsonFlag = Flag.Boolean("json").pipe(
@@ -39,7 +41,9 @@ const jsonFlag = Flag.Boolean("json").pipe(
 	Flag.withDefault(false),
 );
 const packageFlag = Flag.String("package").pipe(
-	Flag.withDescription("The Google Play package name, in place of the app folder"),
+	Flag.withDescription(
+		"The Google Play package name, in place of the app folder",
+	),
 	Flag.optional,
 );
 const positiveWhole = (name: string, description: string) =>
@@ -52,7 +56,8 @@ const positiveWhole = (name: string, description: string) =>
 		Flag.optional,
 	);
 
-const stars = (n: number): string => "★".repeat(n) + "☆".repeat(Math.max(0, 5 - n));
+const stars = (n: number): string =>
+	"★".repeat(n) + "☆".repeat(Math.max(0, 5 - n));
 
 const describeSource = (name: string, source: ReviewSource): string =>
 	source.status === "ok"
@@ -62,7 +67,8 @@ const describeSource = (name: string, source: ReviewSource): string =>
 			: `${name} failed (${source.error.message})`;
 
 const printReview = (r: Review): void => {
-	const flag = r.rating > 0 && r.rating <= 2 && !r.hasResponse ? " 🔴 NEEDS REPLY" : "";
+	const flag =
+		r.rating > 0 && r.rating <= 2 && !r.hasResponse ? " 🔴 NEEDS REPLY" : "";
 	const replied = r.hasResponse ? " ↩︎ replied" : "";
 	console.log(
 		`\n${stars(r.rating)} ${r.store === "apple" ? "" : "▶"} ${
@@ -80,25 +86,35 @@ export const reviewsCommand = Command.make(
 		appDir: appDirArg,
 		json: jsonFlag,
 		appleId: Flag.String("apple-id").pipe(
-			Flag.withDescription("The App Store Connect app id, in place of the app folder"),
+			Flag.withDescription(
+				"The App Store Connect app id, in place of the app folder",
+			),
 			Flag.optional,
 		),
 		packageName: packageFlag,
 		reportsBucket: Flag.String("reports-bucket").pipe(
-			Flag.withDescription("The Google Play reports bucket (default: reportsBucket in the app)"),
+			Flag.withDescription(
+				"The Google Play reports bucket (default: reportsBucket in the app)",
+			),
 			Flag.optional,
 		),
 		historyMonths: positiveWhole(
 			"history-months",
 			"Also read this many months of Google Play's report files, which hold reviews the API no longer returns",
 		),
-		limit: positiveWhole("limit", "At most this many reviews from each store API"),
+		limit: positiveWhole(
+			"limit",
+			"At most this many reviews from each store API",
+		),
 	},
 	(args) =>
 		guarded(
 			Effect.gen(function* () {
-				const fromFlags = Option.isSome(args.appleId) || Option.isSome(args.packageName);
-				const ws = fromFlags ? undefined : yield* loadStoreWorkspace(args.appDir);
+				const fromFlags =
+					Option.isSome(args.appleId) || Option.isSome(args.packageName);
+				const ws = fromFlags
+					? undefined
+					: yield* loadStoreWorkspace(args.appDir);
 				const target: ReviewTarget = fromFlags
 					? {
 							...Option.match(args.appleId, {
@@ -112,8 +128,12 @@ export const reviewsCommand = Command.make(
 						}
 					: {
 							...(ws?.ios?.appId ? { appleId: ws.ios.appId } : {}),
-							...(ws?.android?.packageName ? { packageName: ws.android.packageName } : {}),
-							...(ws?.android?.reportsBucket ? { reportsBucket: ws.android.reportsBucket } : {}),
+							...(ws?.android?.packageName
+								? { packageName: ws.android.packageName }
+								: {}),
+							...(ws?.android?.reportsBucket
+								? { reportsBucket: ws.android.reportsBucket }
+								: {}),
 						};
 				const bucket = Option.getOrUndefined(args.reportsBucket);
 				const limit = Option.getOrUndefined(args.limit);
@@ -144,8 +164,13 @@ export const reviewsCommand = Command.make(
 					`(${describeSource("Apple", report.apple)} · ${describeSource("Play", report.play)} · ` +
 						`${describeSource("Play reports", report.playHistory)})`,
 				);
-				if (report.play.status === "ok" && report.playHistory.status === "skipped") {
-					console.log("(Play's API returns only about the last week: --history-months reads more)");
+				if (
+					report.play.status === "ok" &&
+					report.playHistory.status === "skipped"
+				) {
+					console.log(
+						"(Play's API returns only about the last week: --history-months reads more)",
+					);
 				}
 				for (const r of report.reviews) printReview(r);
 				if (failed) process.exitCode = 1;
@@ -157,26 +182,36 @@ export const reviewsCommand = Command.make(
 	),
 );
 
-export const appsCommand = Command.make("apps", { json: jsonFlag }, ({ json }) =>
-	guarded(
-		Effect.gen(function* () {
-			if (!hasAppleCreds()) {
-				return yield* new StoreConfigError({
-					key: "APP_STORE_CONNECT_*",
-					message: "apps lists App Store Connect apps, so it needs the App Store Connect key",
-				});
-			}
-			const apps = yield* listAppleApps;
-			if (json) {
-				console.log(JSON.stringify(apps, null, 2));
-				return;
-			}
-			for (const app of apps) {
-				console.log(`${app.appleId.padEnd(12)} ${app.bundleId.padEnd(40)} ${app.name}`);
-			}
-		}),
+export const appsCommand = Command.make(
+	"apps",
+	{ json: jsonFlag },
+	({ json }) =>
+		guarded(
+			Effect.gen(function* () {
+				if (!hasAppleCreds()) {
+					return yield* new StoreConfigError({
+						key: "APP_STORE_CONNECT_*",
+						message:
+							"apps lists App Store Connect apps, so it needs the App Store Connect key",
+					});
+				}
+				const apps = yield* listAppleApps;
+				if (json) {
+					console.log(JSON.stringify(apps, null, 2));
+					return;
+				}
+				for (const app of apps) {
+					console.log(
+						`${app.appleId.padEnd(12)} ${app.bundleId.padEnd(40)} ${app.name}`,
+					);
+				}
+			}),
+		),
+).pipe(
+	Command.withDescription(
+		"List the apps on App Store Connect, with their app ids",
 	),
-).pipe(Command.withDescription("List the apps on App Store Connect, with their app ids"));
+);
 
 export const replyCommand = Command.make(
 	"reply",
@@ -185,8 +220,13 @@ export const replyCommand = Command.make(
 		store: Flag.Literals("store", ["apple", "google"]).pipe(
 			Flag.withDescription("The store the review is on"),
 		),
-		review: Flag.String("review").pipe(Flag.withDescription("The review id, from `reviews`")),
-		text: Flag.String("text").pipe(Flag.withDescription("The reply"), Flag.optional),
+		review: Flag.String("review").pipe(
+			Flag.withDescription("The review id, from `reviews`"),
+		),
+		text: Flag.String("text").pipe(
+			Flag.withDescription("The reply"),
+			Flag.optional,
+		),
 		file: Flag.String("file").pipe(
 			Flag.withDescription("A file that holds the reply, in place of --text"),
 			Flag.optional,
@@ -219,7 +259,10 @@ export const replyCommand = Command.make(
 								Effect.tryPromise({
 									try: () => readFile(path, "utf8"),
 									catch: () =>
-										new StoreConfigError({ key: "file", message: `cannot read ${path}` }),
+										new StoreConfigError({
+											key: "file",
+											message: `cannot read ${path}`,
+										}),
 								}),
 						}),
 				});
@@ -237,7 +280,8 @@ export const replyCommand = Command.make(
 				};
 				yield* validateReviewReply(reply);
 
-				const where = args.store === "apple" ? "App Store" : `Google Play (${packageName})`;
+				const where =
+					args.store === "apple" ? "App Store" : `Google Play (${packageName})`;
 				console.log(
 					`\n↩︎ Reply to ${where} review ${reply.reviewId}, ${reply.text.length} characters:`,
 				);
@@ -258,4 +302,8 @@ export const replyCommand = Command.make(
 				console.log(`✅ posted the reply to ${where} review ${reply.reviewId}`);
 			}),
 		),
-).pipe(Command.withDescription("Reply to a customer review, after showing the reply"));
+).pipe(
+	Command.withDescription(
+		"Reply to a customer review, after showing the reply",
+	),
+);

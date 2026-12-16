@@ -2,15 +2,29 @@ import { createHash, generateKeyPairSync } from "node:crypto";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ConfigProvider, Duration, Effect, Fiber, Layer, Schedule } from "effect";
+import {
+	ConfigProvider,
+	Duration,
+	Effect,
+	Fiber,
+	Layer,
+	Schedule,
+} from "effect";
 import { TestClock } from "effect/testing";
 import { describe, expect, it } from "vite-plus/test";
 import { AppleAuthLive } from "../../src/auth/AppleAuth";
 import { GoogleAuthLive } from "../../src/auth/GoogleAuth";
 import { type AscClient, AscClientLive } from "../../src/clients/AscClient";
 import { type PlayClient, PlayClientLive } from "../../src/clients/PlayClient";
-import { HttpClientTest, type HttpRequest, type HttpResponse } from "../../src/http/HttpClient";
-import type { AppleStoreConfig, PlayStoreConfig } from "../../src/schema/store-config";
+import {
+	HttpClientTest,
+	type HttpRequest,
+	type HttpResponse,
+} from "../../src/http/HttpClient";
+import type {
+	AppleStoreConfig,
+	PlayStoreConfig,
+} from "../../src/schema/store-config";
 import { planAppleForVersion } from "../../src/ops/push";
 import {
 	diffAppleSet,
@@ -120,7 +134,10 @@ const makeBackend = (opts: {
 				attributes: { screenshotDisplayType: type },
 				relationships: {
 					appScreenshots: {
-						data: shots.map((_, i) => ({ type: "appScreenshots", id: shotId(type, i) })),
+						data: shots.map((_, i) => ({
+							type: "appScreenshots",
+							id: shotId(type, i),
+						})),
 					},
 				},
 			})),
@@ -144,7 +161,11 @@ const makeBackend = (opts: {
 		if (overridden) return overridden;
 
 		if (url.includes("oauth2.googleapis.com/token")) {
-			return json(200, { access_token: "ya29.fake", expires_in: 3600, token_type: "Bearer" });
+			return json(200, {
+				access_token: "ya29.fake",
+				expires_in: 3600,
+				token_type: "Bearer",
+			});
 		}
 
 		// --- App Store Connect ---
@@ -152,7 +173,11 @@ const makeBackend = (opts: {
 			return json(200, {
 				data: versions.map((v) => ({
 					id: v.id,
-					attributes: { versionString: v.versionString, appStoreState: v.state, platform: "IOS" },
+					attributes: {
+						versionString: v.versionString,
+						appStoreState: v.state,
+						platform: "IOS",
+					},
 				})),
 			});
 		}
@@ -163,30 +188,49 @@ const makeBackend = (opts: {
 				}
 			).data.attributes.versionString;
 			const seed = versions.find((v) => v.state === "READY_FOR_SALE");
-			versionLocs["ver-new"] = (seed ? (versionLocs[seed.id] ?? []) : []).map((l) => {
-				const { whatsNew: _dropped, ...rest } = l.attributes;
-				return { id: `${l.id}-new`, attributes: rest };
+			versionLocs["ver-new"] = (seed ? (versionLocs[seed.id] ?? []) : []).map(
+				(l) => {
+					const { whatsNew: _dropped, ...rest } = l.attributes;
+					return { id: `${l.id}-new`, attributes: rest };
+				},
+			);
+			versions.push({
+				id: "ver-new",
+				versionString,
+				state: "PREPARE_FOR_SUBMISSION",
 			});
-			versions.push({ id: "ver-new", versionString, state: "PREPARE_FOR_SUBMISSION" });
 			return json(201, {
 				data: {
 					id: "ver-new",
-					attributes: { versionString, appStoreState: "PREPARE_FOR_SUBMISSION" },
+					attributes: {
+						versionString,
+						appStoreState: "PREPARE_FOR_SUBMISSION",
+					},
 				},
 			});
 		}
-		const vlocs = /\/v1\/appStoreVersions\/([^/]+)\/appStoreVersionLocalizations$/.exec(url);
+		const vlocs =
+			/\/v1\/appStoreVersions\/([^/]+)\/appStoreVersionLocalizations$/.exec(
+				url,
+			);
 		if (method === "GET" && vlocs) {
 			return json(200, { data: versionLocs[vlocs[1] ?? ""] ?? [] });
 		}
 		if (method === "GET" && url.endsWith("/appInfos")) {
 			return json(200, {
-				data: [{ id: "info-1", attributes: { appStoreState: "READY_FOR_SALE" } }],
+				data: [
+					{ id: "info-1", attributes: { appStoreState: "READY_FOR_SALE" } },
+				],
 			});
 		}
 		if (method === "GET" && url.endsWith("/appInfoLocalizations")) {
 			return json(200, {
-				data: [{ id: "iloc-en", attributes: { locale: "en-US", name: "Example App" } }],
+				data: [
+					{
+						id: "iloc-en",
+						attributes: { locale: "en-US", name: "Example App" },
+					},
+				],
 			});
 		}
 		if (method === "GET" && url.includes("/preReleaseVersions?")) {
@@ -199,14 +243,18 @@ const makeBackend = (opts: {
 			return json(200, {
 				data: builds.map((b) => ({
 					id: b.id,
-					attributes: { version: b.version, processingState: b.processingState },
+					attributes: {
+						version: b.version,
+						processingState: b.processingState,
+					},
 				})),
 			});
 		}
 		if (method === "GET" && /\/v1\/appInfos\/[^/?]+\?include=/.test(url)) {
 			return json(200, { data: { id: "info-1", relationships: {} } });
 		}
-		const linkage = /\/v1\/appStoreVersions\/([^/]+)\/relationships\/build$/.exec(url);
+		const linkage =
+			/\/v1\/appStoreVersions\/([^/]+)\/relationships\/build$/.exec(url);
 		if (method === "GET" && linkage) {
 			const id = opts.attachedBuilds?.[linkage[1] ?? ""];
 			return json(200, { data: id ? { type: "builds", id } : null });
@@ -214,11 +262,14 @@ const makeBackend = (opts: {
 		const patchedVersion = /\/v1\/appStoreVersions\/([^/?]+)$/.exec(url);
 		if (method === "PATCH" && patchedVersion) {
 			const renamed = (
-				JSON.parse(String(body)) as { data: { attributes?: { versionString?: string } } }
+				JSON.parse(String(body)) as {
+					data: { attributes?: { versionString?: string } };
+				}
 			).data.attributes?.versionString;
 			const i = versions.findIndex((v) => v.id === patchedVersion[1]);
 			const current = versions[i];
-			if (renamed && current) versions[i] = { ...current, versionString: renamed };
+			if (renamed && current)
+				versions[i] = { ...current, versionString: renamed };
 			return json(200, { data: { id: "ver", attributes: {} } });
 		}
 		if (method === "PATCH" && url.includes("/appStoreVersionLocalizations/")) {
@@ -230,7 +281,10 @@ const makeBackend = (opts: {
 		if (method === "PATCH" && url.includes("/appInfoLocalizations/")) {
 			return json(200, { data: { id: "patched", attributes: {} } });
 		}
-		const setsOf = /\/v1\/appStoreVersionLocalizations\/([^/]+)\/appScreenshotSets\?/.exec(url);
+		const setsOf =
+			/\/v1\/appStoreVersionLocalizations\/([^/]+)\/appScreenshotSets\?/.exec(
+				url,
+			);
 		if (method === "GET" && setsOf) return json(200, setsFor(setsOf[1] ?? ""));
 		if (method === "POST" && url.endsWith("/v1/appScreenshotSets")) {
 			return json(201, { data: { id: "set-created" } });
@@ -242,17 +296,25 @@ const makeBackend = (opts: {
 					id: `uploaded-${uploads}`,
 					attributes: {
 						uploadOperations: [
-							{ method: "PUT", url: "https://upload.example/part", offset: 0, length: 1e6 },
+							{
+								method: "PUT",
+								url: "https://upload.example/part",
+								offset: 0,
+								length: 1e6,
+							},
 						],
 					},
 				},
 			});
 		}
-		if (url.startsWith("https://upload.example/")) return { status: 200, body: "" };
-		if (method === "PATCH" && url.includes("/appScreenshots")) return { status: 204, body: "" };
+		if (url.startsWith("https://upload.example/"))
+			return { status: 200, body: "" };
+		if (method === "PATCH" && url.includes("/appScreenshots"))
+			return { status: 204, body: "" };
 
 		// --- Google Play ---
-		if (method === "POST" && url.endsWith("/edits")) return json(200, { id: "edit-1" });
+		if (method === "POST" && url.endsWith("/edits"))
+			return json(200, { id: "edit-1" });
 		if (method === "GET" && url.endsWith("/listings")) {
 			return json(200, { listings: opts.playListings ?? [] });
 		}
@@ -260,15 +322,23 @@ const makeBackend = (opts: {
 		const images = /\/edits\/edit-1\/listings\/([^/]+)\/([^/?]+)$/.exec(url);
 		if (method === "GET" && images) {
 			const hashes = opts.playImages?.[`${images[1]}/${images[2]}`] ?? [];
-			return json(200, { images: hashes.map((h, i) => ({ id: `img-${i}`, sha256: h })) });
+			return json(200, {
+				images: hashes.map((h, i) => ({ id: `img-${i}`, sha256: h })),
+			});
 		}
 		if (method === "PUT" && url.includes("/listings/")) return json(200, {});
-		if (method === "POST" && url.includes("/upload/androidpublisher/")) return json(200, {});
+		if (method === "POST" && url.includes("/upload/androidpublisher/"))
+			return json(200, {});
 		if (method === "GET" && url.includes("/tracks/")) {
-			return json(200, { track: "internal", releases: opts.trackReleases ?? [] });
+			return json(200, {
+				track: "internal",
+				releases: opts.trackReleases ?? [],
+			});
 		}
-		if (method === "PUT" && url.includes("/tracks/")) return json(200, { track: "internal" });
-		if (method === "POST" && url.includes(":commit")) return json(200, { id: "edit-1" });
+		if (method === "PUT" && url.includes("/tracks/"))
+			return json(200, { track: "internal" });
+		if (method === "POST" && url.includes(":commit"))
+			return json(200, { id: "edit-1" });
 		if (method === "DELETE") return { status: 204, body: "" };
 
 		return json(404, { error: `unhandled ${method} ${url}` });
@@ -320,7 +390,11 @@ const android = (whatsNew?: string): PlayStoreConfig => ({
 	},
 });
 
-const LIVE_VERSION: Version = { id: "ver-live", versionString: "1.28.0", state: "READY_FOR_SALE" };
+const LIVE_VERSION: Version = {
+	id: "ver-live",
+	versionString: "1.28.0",
+	state: "READY_FOR_SALE",
+};
 const LIVE_LOCS = {
 	"ver-live": [
 		{
@@ -353,7 +427,11 @@ describe("checkWhatsNewVersions", () => {
 		);
 		expect(error._tag).toBe("WhatsNewVersionMismatch");
 		expect(error.mismatches).toEqual([
-			{ file: "apps/example/stores/ios/metadata.json", locale: "en-US", found: "1.15.0" },
+			{
+				file: "apps/example/stores/ios/metadata.json",
+				locale: "en-US",
+				found: "1.15.0",
+			},
 		]);
 		expect(error.message).toContain("1.15.0");
 	});
@@ -406,11 +484,21 @@ describe("target version selection", () => {
 	it("planAppleForVersion diffs against the named version, not the first editable one", async () => {
 		const { calls, handler } = makeBackend({
 			versions: [
-				{ id: "ver-a", versionString: "1.1.0", state: "PREPARE_FOR_SUBMISSION" },
-				{ id: "ver-b", versionString: "1.2.0", state: "PREPARE_FOR_SUBMISSION" },
+				{
+					id: "ver-a",
+					versionString: "1.1.0",
+					state: "PREPARE_FOR_SUBMISSION",
+				},
+				{
+					id: "ver-b",
+					versionString: "1.2.0",
+					state: "PREPARE_FOR_SUBMISSION",
+				},
 			],
 			versionLocalizations: {
-				"ver-b": [{ id: "vloc-b", attributes: { locale: "en-US", description: "old" } }],
+				"ver-b": [
+					{ id: "vloc-b", attributes: { locale: "en-US", description: "old" } },
+				],
 			},
 		});
 		const plan = await run(
@@ -431,7 +519,9 @@ describe("target version selection", () => {
 		const { calls, handler } = makeBackend({
 			versions: [LIVE_VERSION],
 			versionLocalizations: LIVE_LOCS,
-			buildsByPoll: [[{ id: "build-7", version: "7", processingState: "VALID" }]],
+			buildsByPoll: [
+				[{ id: "build-7", version: "7", processingState: "VALID" }],
+			],
 			trackReleases: [{ status: "draft", versionCodes: ["7"] }],
 		});
 		const input = {
@@ -448,7 +538,9 @@ describe("target version selection", () => {
 		expect(plan.apple?.push).toBeUndefined();
 		// Apple does not copy what's-new into a new version, so the preview shows it
 		// as new even though the live version's note happens to differ anyway.
-		expect(plan.apple?.listing.changes.map((c) => c.path)).toEqual(["ios.en-US.whatsNew"]);
+		expect(plan.apple?.listing.changes.map((c) => c.path)).toEqual([
+			"ios.en-US.whatsNew",
+		]);
 		expect(plan.apple?.listing.changes[0]?.from).toBeUndefined();
 		expect(plan.apple?.listing.newLocales).toEqual([]);
 		// Planning wrote nothing.
@@ -456,7 +548,9 @@ describe("target version selection", () => {
 			(c) =>
 				c.method === "PATCH" ||
 				c.method === "PUT" ||
-				(c.method === "POST" && !c.url.endsWith("/edits") && !c.url.includes("oauth2")),
+				(c.method === "POST" &&
+					!c.url.endsWith("/edits") &&
+					!c.url.includes("oauth2")),
 		);
 		expect(writes).toEqual([]);
 
@@ -481,15 +575,20 @@ describe("target version selection", () => {
 			"PlayReleaseNotes",
 		]);
 		expect(
-			calls.filter((c) => c.method === "POST" && c.url.endsWith("/v1/appStoreVersions")),
+			calls.filter(
+				(c) => c.method === "POST" && c.url.endsWith("/v1/appStoreVersions"),
+			),
 		).toHaveLength(1);
 		// The listing went to the created version's copied localization.
 		const whatsNew = calls.find(
-			(c) => c.method === "PATCH" && c.url.endsWith("/appStoreVersionLocalizations/vloc-live-new"),
+			(c) =>
+				c.method === "PATCH" &&
+				c.url.endsWith("/appStoreVersionLocalizations/vloc-live-new"),
 		);
 		expect(whatsNew?.body).toContain("Fresh notes");
 		const attach = calls.find(
-			(c) => c.method === "PATCH" && c.url.endsWith("/appStoreVersions/ver-new"),
+			(c) =>
+				c.method === "PATCH" && c.url.endsWith("/appStoreVersions/ver-new"),
 		);
 		expect(attach?.body).toContain("build-7");
 	});
@@ -498,15 +597,24 @@ describe("target version selection", () => {
 		const { calls, handler } = makeBackend({
 			versions: [
 				LIVE_VERSION,
-				{ id: "ver-next", versionString: "1.29.0", state: "PREPARE_FOR_SUBMISSION" },
+				{
+					id: "ver-next",
+					versionString: "1.29.0",
+					state: "PREPARE_FOR_SUBMISSION",
+				},
 			],
 			versionLocalizations: {
 				...LIVE_LOCS,
 				"ver-next": [
-					{ id: "vloc-next", attributes: { locale: "en-US", description: "Live description" } },
+					{
+						id: "vloc-next",
+						attributes: { locale: "en-US", description: "Live description" },
+					},
 				],
 			},
-			buildsByPoll: [[{ id: "build-8", version: "8", processingState: "VALID" }]],
+			buildsByPoll: [
+				[{ id: "build-8", version: "8", processingState: "VALID" }],
+			],
 			attachedBuilds: { "ver-next": "build-8" },
 		});
 		const input = {
@@ -518,7 +626,10 @@ describe("target version selection", () => {
 			screenshots: true,
 		};
 		const plan = await run(planShip(input), handler);
-		expect(plan.apple?.version).toEqual({ id: "ver-next", state: "PREPARE_FOR_SUBMISSION" });
+		expect(plan.apple?.version).toEqual({
+			id: "ver-next",
+			state: "PREPARE_FOR_SUBMISSION",
+		});
 		expect(plan.apple?.push?.versionId).toBe("ver-next");
 		expect(plan.apple?.builds.map((b) => b.id)).toEqual(["build-8"]);
 		expect(plan.apple?.attachedBuildId).toBe("build-8");
@@ -534,23 +645,35 @@ describe("target version selection", () => {
 			}),
 			handler,
 		);
-		expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/v1/appStoreVersions"))).toBe(
-			false,
-		);
 		expect(
 			calls.some(
-				(c) => c.method === "PATCH" && c.url.endsWith("/appStoreVersionLocalizations/vloc-next"),
+				(c) => c.method === "POST" && c.url.endsWith("/v1/appStoreVersions"),
+			),
+		).toBe(false);
+		expect(
+			calls.some(
+				(c) =>
+					c.method === "PATCH" &&
+					c.url.endsWith("/appStoreVersionLocalizations/vloc-next"),
 			),
 		).toBe(true);
 	});
 
 	it("renames Apple's starter version, then pushes into it", async () => {
 		const { calls, handler } = makeBackend({
-			versions: [{ id: "ver-start", versionString: "1.0", state: "PREPARE_FOR_SUBMISSION" }],
+			versions: [
+				{
+					id: "ver-start",
+					versionString: "1.0",
+					state: "PREPARE_FOR_SUBMISSION",
+				},
+			],
 			versionLocalizations: {
 				"ver-start": [{ id: "vloc-start", attributes: { locale: "en-US" } }],
 			},
-			buildsByPoll: [[{ id: "build-1", version: "10000", processingState: "VALID" }]],
+			buildsByPoll: [
+				[{ id: "build-1", version: "10000", processingState: "VALID" }],
+			],
 		});
 		const input = {
 			appDir: emptyAppDir,
@@ -587,19 +710,26 @@ describe("target version selection", () => {
 			created: false,
 			renamedFrom: "1.0",
 		});
-		expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/v1/appStoreVersions"))).toBe(
-			false,
-		);
 		expect(
 			calls.some(
-				(c) => c.method === "PATCH" && c.url.endsWith("/appStoreVersionLocalizations/vloc-start"),
+				(c) => c.method === "POST" && c.url.endsWith("/v1/appStoreVersions"),
+			),
+		).toBe(false);
+		expect(
+			calls.some(
+				(c) =>
+					c.method === "PATCH" &&
+					c.url.endsWith("/appStoreVersionLocalizations/vloc-start"),
 			),
 		).toBe(true);
 	});
 
 	it("refuses when a different version is still in flight", async () => {
 		const { handler } = makeBackend({
-			versions: [LIVE_VERSION, { id: "ver-old", versionString: "1.28.1", state: "REJECTED" }],
+			versions: [
+				LIVE_VERSION,
+				{ id: "ver-old", versionString: "1.28.1", state: "REJECTED" },
+			],
 		});
 		const error = await run(
 			planShip({
@@ -658,7 +788,9 @@ describe("waitForValidBuild", () => {
 
 	it("fails with BuildWaitTimeout when no build turns VALID in time", async () => {
 		const { handler } = makeBackend({
-			buildsByPoll: [[{ id: "b9", version: "9", processingState: "PROCESSING" }]],
+			buildsByPoll: [
+				[{ id: "b9", version: "9", processingState: "PROCESSING" }],
+			],
 		});
 		const error = await run(
 			Effect.gen(function* () {
@@ -699,14 +831,25 @@ const phone: ResolvedSource = { ...iphone, family: "phone" };
 
 const appleWithShots = (shots: ReadonlyArray<LiveShot>) =>
 	makeBackend({
-		versions: [{ id: "ver-next", versionString: "1.29.0", state: "PREPARE_FOR_SUBMISSION" }],
-		versionLocalizations: { "ver-next": [{ id: "vloc-next", attributes: { locale: "en-US" } }] },
+		versions: [
+			{
+				id: "ver-next",
+				versionString: "1.29.0",
+				state: "PREPARE_FOR_SUBMISSION",
+			},
+		],
+		versionLocalizations: {
+			"ver-next": [{ id: "vloc-next", attributes: { locale: "en-US" } }],
+		},
 		appleSets: { "vloc-next": { APP_IPHONE_67: shots } },
 	});
 
 describe("screenshot skip", () => {
 	it("skips an Apple set whose live checksums match in order", async () => {
-		const { calls, handler } = appleWithShots([{ checksum: md5("one") }, { checksum: md5("two") }]);
+		const { calls, handler } = appleWithShots([
+			{ checksum: md5("one") },
+			{ checksum: md5("two") },
+		]);
 		const plans = await run(
 			planAppleScreenshots({ versionId: "ver-next", sources: [iphone] }),
 			handler,
@@ -723,10 +866,16 @@ describe("screenshot skip", () => {
 			handler,
 		);
 		expect(progress).toEqual([true]);
-		expect(result.sets[0]).toMatchObject({ skipped: true, uploaded: 0, removed: 0 });
-		expect(calls.some((c) => c.method === "DELETE" || c.url.endsWith("/v1/appScreenshots"))).toBe(
-			false,
-		);
+		expect(result.sets[0]).toMatchObject({
+			skipped: true,
+			uploaded: 0,
+			removed: 0,
+		});
+		expect(
+			calls.some(
+				(c) => c.method === "DELETE" || c.url.endsWith("/v1/appScreenshots"),
+			),
+		).toBe(false);
 	});
 
 	const upload = (handler: (req: HttpRequest) => HttpResponse) =>
@@ -742,8 +891,17 @@ describe("screenshot skip", () => {
 	const shot = (i: number) => `shot:vloc-next:APP_IPHONE_67:${i}`;
 	const writes = (calls: ReadonlyArray<Recorded>) =>
 		calls
-			.filter((c) => c.method !== "GET" && !c.url.startsWith("https://upload.example/"))
-			.filter((c) => !(c.method === "PATCH" && /\/v1\/appScreenshots\/uploaded-/.test(c.url)))
+			.filter(
+				(c) =>
+					c.method !== "GET" && !c.url.startsWith("https://upload.example/"),
+			)
+			.filter(
+				(c) =>
+					!(
+						c.method === "PATCH" &&
+						/\/v1\/appScreenshots\/uploaded-/.test(c.url)
+					),
+			)
 			.map((c) => {
 				const path = c.url.replace("https://api.appstoreconnect.apple.com", "");
 				const order = path.endsWith("/relationships/appScreenshots")
@@ -753,9 +911,16 @@ describe("screenshot skip", () => {
 			});
 
 	it("only reorders a set whose images are all live in another order", async () => {
-		const { calls, handler } = appleWithShots([{ checksum: md5("two") }, { checksum: md5("one") }]);
+		const { calls, handler } = appleWithShots([
+			{ checksum: md5("two") },
+			{ checksum: md5("one") },
+		]);
 		const result = await upload(handler);
-		expect(result.sets[0]).toMatchObject({ skipped: false, removed: 0, uploaded: 0 });
+		expect(result.sets[0]).toMatchObject({
+			skipped: false,
+			removed: 0,
+			uploaded: 0,
+		});
 		expect(writes(calls)).toEqual([
 			`PATCH /v1/appScreenshotSets/set:vloc-next:APP_IPHONE_67/relationships/appScreenshots ${shot(1)},${shot(0)}`,
 		]);
@@ -766,7 +931,10 @@ describe("screenshot skip", () => {
 			{ checksum: md5("changed") },
 			{ checksum: md5("two"), state: "FAILED" },
 		]) {
-			const { calls, handler } = appleWithShots([{ checksum: md5("one") }, second]);
+			const { calls, handler } = appleWithShots([
+				{ checksum: md5("one") },
+				second,
+			]);
 			const result = await upload(handler);
 			expect(result.sets[0]).toMatchObject({ removed: 1, uploaded: 1 });
 			// The upload lands last, where it belongs, so no reorder.
@@ -803,8 +971,16 @@ describe("screenshot skip", () => {
 	it("reads each localization once for all its sets", async () => {
 		const ipad: ResolvedSource = { ...iphone, family: "ipad-13" };
 		const { calls, handler } = makeBackend({
-			versions: [{ id: "ver-next", versionString: "1.29.0", state: "PREPARE_FOR_SUBMISSION" }],
-			versionLocalizations: { "ver-next": [{ id: "vloc-next", attributes: { locale: "en-US" } }] },
+			versions: [
+				{
+					id: "ver-next",
+					versionString: "1.29.0",
+					state: "PREPARE_FOR_SUBMISSION",
+				},
+			],
+			versionLocalizations: {
+				"ver-next": [{ id: "vloc-next", attributes: { locale: "en-US" } }],
+			},
 			appleSets: {
 				"vloc-next": {
 					APP_IPHONE_67: [{ checksum: md5("one") }, { checksum: md5("two") }],
@@ -820,7 +996,9 @@ describe("screenshot skip", () => {
 			["unchanged", 0, 0],
 			["upload", 0, 1],
 		]);
-		expect(calls.filter((c) => c.url.includes("/appScreenshotSets?"))).toHaveLength(1);
+		expect(
+			calls.filter((c) => c.url.includes("/appScreenshotSets?")),
+		).toHaveLength(1);
 	});
 
 	const busy = (match: (req: HttpRequest) => boolean, times: number) => {
@@ -829,17 +1007,35 @@ describe("screenshot skip", () => {
 			if (!match(req) || refused >= times) return undefined;
 			refused++;
 			return json(409, {
-				errors: [{ status: "409", detail: "Can't Add/Remove Relationship when reorder Set" }],
+				errors: [
+					{
+						status: "409",
+						detail: "Can't Add/Remove Relationship when reorder Set",
+					},
+				],
 			});
 		};
 	};
 
 	it("waits out a set that is still busy reordering", async () => {
 		const { calls, handler } = makeBackend({
-			versions: [{ id: "ver-next", versionString: "1.29.0", state: "PREPARE_FOR_SUBMISSION" }],
-			versionLocalizations: { "ver-next": [{ id: "vloc-next", attributes: { locale: "en-US" } }] },
+			versions: [
+				{
+					id: "ver-next",
+					versionString: "1.29.0",
+					state: "PREPARE_FOR_SUBMISSION",
+				},
+			],
+			versionLocalizations: {
+				"ver-next": [{ id: "vloc-next", attributes: { locale: "en-US" } }],
+			},
 			appleSets: {
-				"vloc-next": { APP_IPHONE_67: [{ checksum: md5("one") }, { checksum: md5("changed") }] },
+				"vloc-next": {
+					APP_IPHONE_67: [
+						{ checksum: md5("one") },
+						{ checksum: md5("changed") },
+					],
+				},
 			},
 			override: busy((req) => req.method === "DELETE", 2),
 		});
@@ -851,18 +1047,36 @@ describe("screenshot skip", () => {
 
 	it("recreates a set that stays busy, uploading every image into the new one", async () => {
 		const { calls, handler } = makeBackend({
-			versions: [{ id: "ver-next", versionString: "1.29.0", state: "PREPARE_FOR_SUBMISSION" }],
-			versionLocalizations: { "ver-next": [{ id: "vloc-next", attributes: { locale: "en-US" } }] },
+			versions: [
+				{
+					id: "ver-next",
+					versionString: "1.29.0",
+					state: "PREPARE_FOR_SUBMISSION",
+				},
+			],
+			versionLocalizations: {
+				"ver-next": [{ id: "vloc-next", attributes: { locale: "en-US" } }],
+			},
 			appleSets: {
-				"vloc-next": { APP_IPHONE_67: [{ checksum: md5("one") }, { checksum: md5("changed") }] },
+				"vloc-next": {
+					APP_IPHONE_67: [
+						{ checksum: md5("one") },
+						{ checksum: md5("changed") },
+					],
+				},
 			},
 			override: busy(
-				(req) => req.method === "DELETE" && req.url.includes("/v1/appScreenshots/"),
+				(req) =>
+					req.method === "DELETE" && req.url.includes("/v1/appScreenshots/"),
 				99,
 			),
 		});
 		const result = await upload(handler);
-		expect(result.sets[0]).toMatchObject({ removed: 2, uploaded: 2, recreated: true });
+		expect(result.sets[0]).toMatchObject({
+			removed: 2,
+			uploaded: 2,
+			recreated: true,
+		});
 		expect(writes(calls).slice(-4)).toEqual([
 			"DELETE /v1/appScreenshotSets/set:vloc-next:APP_IPHONE_67",
 			"POST /v1/appScreenshotSets",
@@ -870,7 +1084,9 @@ describe("screenshot skip", () => {
 			"POST /v1/appScreenshots",
 		]);
 		// The fresh set's own uploads land in order.
-		expect(calls.some((c) => c.url.includes("set-created/relationships"))).toBe(false);
+		expect(calls.some((c) => c.url.includes("set-created/relationships"))).toBe(
+			false,
+		);
 	});
 
 	it("skips a Play image type whose live sha256s match in order, and uploads one that does not", async () => {
@@ -886,25 +1102,40 @@ describe("screenshot skip", () => {
 			uploadPlayImages({
 				android: android(),
 				sources: [phone, tablet],
-				onSet: (set) => Effect.sync(() => progress.push(`${set.imageType}:${set.skipped}`)),
+				onSet: (set) =>
+					Effect.sync(() => progress.push(`${set.imageType}:${set.skipped}`)),
 			}),
 			handler,
 		);
 
-		expect(progress).toEqual(["phoneScreenshots:true", "sevenInchScreenshots:false"]);
-		expect(result.unchanged).toEqual([{ language: "en-US", imageType: "phoneScreenshots" }]);
-		expect(result.uploaded.map((u) => u.imageType)).toEqual(["sevenInchScreenshots"]);
-		expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("/phoneScreenshots"))).toBe(
-			false,
-		);
-		expect(calls.filter((c) => c.url.includes("/upload/androidpublisher/"))).toHaveLength(2);
+		expect(progress).toEqual([
+			"phoneScreenshots:true",
+			"sevenInchScreenshots:false",
+		]);
+		expect(result.unchanged).toEqual([
+			{ language: "en-US", imageType: "phoneScreenshots" },
+		]);
+		expect(result.uploaded.map((u) => u.imageType)).toEqual([
+			"sevenInchScreenshots",
+		]);
+		expect(
+			calls.some(
+				(c) => c.method === "DELETE" && c.url.endsWith("/phoneScreenshots"),
+			),
+		).toBe(false);
+		expect(
+			calls.filter((c) => c.url.includes("/upload/androidpublisher/")),
+		).toHaveLength(2);
 	});
 
 	it("opens no write edit when every Play set already matches", async () => {
 		const { calls, handler } = makeBackend({
 			playImages: { "en-US/phoneScreenshots": [sha256("one"), sha256("two")] },
 		});
-		const result = await run(uploadPlayImages({ android: android(), sources: [phone] }), handler);
+		const result = await run(
+			uploadPlayImages({ android: android(), sources: [phone] }),
+			handler,
+		);
 		expect(result.committed).toBe(false);
 		expect(calls.some((c) => c.url.includes(":commit"))).toBe(false);
 	});
@@ -943,7 +1174,9 @@ describe("Play release notes", () => {
 			handler,
 		);
 		expect(error._tag).toBe("StoreConfigError");
-		expect(String((error as { message?: string }).message)).toContain("versionCode 7");
+		expect(String((error as { message?: string }).message)).toContain(
+			"versionCode 7",
+		);
 	});
 });
 
@@ -951,7 +1184,12 @@ describe("--no-play-listing", () => {
 	it("reads and writes no listing, but still sets release notes", async () => {
 		const { calls, handler } = makeBackend({
 			playListings: [
-				{ language: "en-US", title: "Old", shortDescription: "Old", fullDescription: "Old" },
+				{
+					language: "en-US",
+					title: "Old",
+					shortDescription: "Old",
+					fullDescription: "Old",
+				},
 			],
 			trackReleases: [{ status: "draft", versionCodes: ["7"] }],
 		});
@@ -981,10 +1219,12 @@ describe("--no-play-listing", () => {
 		);
 		expect(events.map((e) => e._tag)).toEqual(["PlayReleaseNotes"]);
 		expect(calls.some((c) => c.url.endsWith("/listings"))).toBe(false);
-		expect(calls.some((c) => c.method === "PUT" && c.url.includes("/listings/"))).toBe(false);
-		expect(calls.find((c) => c.method === "PUT" && c.url.includes("/tracks/"))?.body).toContain(
-			"Notes",
-		);
+		expect(
+			calls.some((c) => c.method === "PUT" && c.url.includes("/listings/")),
+		).toBe(false);
+		expect(
+			calls.find((c) => c.method === "PUT" && c.url.includes("/tracks/"))?.body,
+		).toContain("Notes");
 	});
 });
 
@@ -1035,17 +1275,27 @@ describe("--no-screenshots", () => {
 		);
 		expect(events.map((e) => e._tag)).toEqual(["PlayReleaseNotes"]);
 		expect(calls.some((c) => c.url.includes("phoneScreenshots"))).toBe(false);
-		expect(calls.some((c) => c.url.includes("/upload/androidpublisher/"))).toBe(false);
+		expect(calls.some((c) => c.url.includes("/upload/androidpublisher/"))).toBe(
+			false,
+		);
 	});
 });
 
 describe("diffAppleSet", () => {
 	const live = (...checksums: ReadonlyArray<string>) =>
-		checksums.map((checksum, i) => ({ id: `s${i}`, checksum, deliveryState: "COMPLETE" }));
+		checksums.map((checksum, i) => ({
+			id: `s${i}`,
+			checksum,
+			deliveryState: "COMPLETE",
+		}));
 
 	it("is unchanged only when every image matches in order", () => {
-		expect(diffAppleSet({ live: live("a", "b"), md5s: ["a", "b"] }).unchanged).toBe(true);
-		expect(diffAppleSet({ live: live("A", "b"), md5s: ["a", "b"] }).unchanged).toBe(true);
+		expect(
+			diffAppleSet({ live: live("a", "b"), md5s: ["a", "b"] }).unchanged,
+		).toBe(true);
+		expect(
+			diffAppleSet({ live: live("A", "b"), md5s: ["a", "b"] }).unchanged,
+		).toBe(true);
 		expect(diffAppleSet({ live: live("b", "a"), md5s: ["a", "b"] })).toEqual({
 			remove: [],
 			keep: ["s1", "s0"],
@@ -1054,7 +1304,9 @@ describe("diffAppleSet", () => {
 	});
 
 	it("keeps matches, removes the rest and uploads what is missing", () => {
-		expect(diffAppleSet({ live: live("a", "x", "c"), md5s: ["a", "b", "c", "d"] })).toEqual({
+		expect(
+			diffAppleSet({ live: live("a", "x", "c"), md5s: ["a", "b", "c", "d"] }),
+		).toEqual({
 			remove: ["s1"],
 			keep: ["s0", undefined, "s2", undefined],
 			unchanged: false,
@@ -1062,8 +1314,13 @@ describe("diffAppleSet", () => {
 	});
 
 	it("claims each live image once when two local files are identical", () => {
-		expect(diffAppleSet({ live: live("a"), md5s: ["a", "a"] }).keep).toEqual(["s0", undefined]);
-		expect(diffAppleSet({ live: live("a", "a"), md5s: ["a"] }).remove).toEqual(["s1"]);
+		expect(diffAppleSet({ live: live("a"), md5s: ["a", "a"] }).keep).toEqual([
+			"s0",
+			undefined,
+		]);
+		expect(diffAppleSet({ live: live("a", "a"), md5s: ["a"] }).remove).toEqual([
+			"s1",
+		]);
 	});
 
 	it("never keeps a failed, uncommitted or checksum-less image", () => {

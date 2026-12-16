@@ -5,7 +5,11 @@ import { AppleAuthLive } from "../../src/auth/AppleAuth";
 import { GoogleAuthLive } from "../../src/auth/GoogleAuth";
 import { type AscClient, AscClientLive } from "../../src/clients/AscClient";
 import { type PlayClient, PlayClientLive } from "../../src/clients/PlayClient";
-import { HttpClientTest, type HttpRequest, type HttpResponse } from "../../src/http/HttpClient";
+import {
+	HttpClientTest,
+	type HttpRequest,
+	type HttpResponse,
+} from "../../src/http/HttpClient";
 import type {
 	AppleListing,
 	AppleStoreConfig,
@@ -67,14 +71,20 @@ const makeBackend = (opts: {
 	}>;
 	readonly versionLocalizations?: ReadonlyArray<StoredLocalization>;
 	/** Live categories by appInfo id. */
-	readonly categories?: Record<string, { primary?: string; secondary?: string }>;
+	readonly categories?: Record<
+		string,
+		{ primary?: string; secondary?: string }
+	>;
 	/** Live App Review details by version id; a version without one 404s, as Apple does. */
 	readonly reviewDetails?: Record<
 		string,
 		{ id: string; attributes: Record<string, string | boolean> }
 	>;
 	readonly appInfos?: ReadonlyArray<{ id: string; appStoreState?: string }>;
-	readonly appInfoLocalizations?: Record<string, ReadonlyArray<StoredLocalization>>;
+	readonly appInfoLocalizations?: Record<
+		string,
+		ReadonlyArray<StoredLocalization>
+	>;
 	readonly playListings?: ReadonlyArray<Record<string, string>>;
 	readonly playDetails?: Record<string, string>;
 	/** Mimic Apple adding the locale to the editable version when an appInfo localization is created. */
@@ -88,7 +98,11 @@ const makeBackend = (opts: {
 
 		// Google OAuth token exchange.
 		if (url.includes("oauth2.googleapis.com/token")) {
-			return json(200, { access_token: "ya29.fake", expires_in: 3600, token_type: "Bearer" });
+			return json(200, {
+				access_token: "ya29.fake",
+				expires_in: 3600,
+				token_type: "Bearer",
+			});
 		}
 
 		// --- App Store Connect reads ---
@@ -108,7 +122,9 @@ const makeBackend = (opts: {
 		const categoriesOf = /\/v1\/appInfos\/([^/?]+)\?include=/.exec(url);
 		if (method === "GET" && categoriesOf) {
 			const live = opts.categories?.[categoriesOf[1] ?? ""];
-			const rel = (id: string | undefined) => ({ data: id ? { type: "appCategories", id } : null });
+			const rel = (id: string | undefined) => ({
+				data: id ? { type: "appCategories", id } : null,
+			});
 			return json(200, {
 				data: {
 					id: categoriesOf[1],
@@ -119,10 +135,13 @@ const makeBackend = (opts: {
 				},
 			});
 		}
-		const reviewOf = /\/v1\/appStoreVersions\/([^/]+)\/appStoreReviewDetail$/.exec(url);
+		const reviewOf =
+			/\/v1\/appStoreVersions\/([^/]+)\/appStoreReviewDetail$/.exec(url);
 		if (method === "GET" && reviewOf) {
 			const live = opts.reviewDetails?.[reviewOf[1] ?? ""];
-			return live ? json(200, { data: live }) : json(404, { errors: [{ status: "404" }] });
+			return live
+				? json(200, { data: live })
+				: json(404, { errors: [{ status: "404" }] });
 		}
 		if (method === "GET" && url.endsWith("/appStoreVersionLocalizations")) {
 			return json(200, { data: versionLocalizations });
@@ -136,7 +155,8 @@ const makeBackend = (opts: {
 			});
 		}
 		if (method === "GET" && url.endsWith("/appInfoLocalizations")) {
-			const appInfoId = /\/v1\/appInfos\/([^/]+)\/appInfoLocalizations$/.exec(url)?.[1] ?? "";
+			const appInfoId =
+				/\/v1\/appInfos\/([^/]+)\/appInfoLocalizations$/.exec(url)?.[1] ?? "";
 			return json(200, { data: opts.appInfoLocalizations?.[appInfoId] ?? [] });
 		}
 
@@ -152,7 +172,9 @@ const makeBackend = (opts: {
 		}
 		if (
 			method === "PATCH" &&
-			/\/v1\/(appInfos|appStoreVersions|appStoreReviewDetails)\/[^/?]+$/.test(url)
+			/\/v1\/(appInfos|appStoreVersions|appStoreReviewDetails)\/[^/?]+$/.test(
+				url,
+			)
 		) {
 			return json(200, { data: { id: "patched", attributes: {} } });
 		}
@@ -162,20 +184,26 @@ const makeBackend = (opts: {
 		if (method === "POST" && url.endsWith("/v1/appInfoLocalizations")) {
 			if (opts.appInfoCreateAddsVersionLocale) {
 				const locale = parseBody(body).data.attributes.locale ?? "";
-				versionLocalizations.push({ id: `vloc-auto-${locale}`, attributes: { locale } });
+				versionLocalizations.push({
+					id: `vloc-auto-${locale}`,
+					attributes: { locale },
+				});
 			}
 			return json(201, { data: { id: "iloc-created" } });
 		}
 
 		// --- Google Play edits ---
-		if (method === "POST" && url.endsWith("/edits")) return json(200, { id: "edit-1" });
+		if (method === "POST" && url.endsWith("/edits"))
+			return json(200, { id: "edit-1" });
 		if (method === "GET" && url.endsWith("/listings")) {
 			return json(200, { listings: opts.playListings ?? [] });
 		}
-		if (method === "GET" && url.endsWith("/details")) return json(200, opts.playDetails ?? {});
+		if (method === "GET" && url.endsWith("/details"))
+			return json(200, opts.playDetails ?? {});
 		if (method === "PUT" && url.includes("/listings/")) return json(200, {});
 		if (method === "PATCH" && url.endsWith("/details")) return json(200, {});
-		if (method === "POST" && url.includes(":commit")) return json(200, { id: "edit-1" });
+		if (method === "POST" && url.includes(":commit"))
+			return json(200, { id: "edit-1" });
 		if (method === "DELETE") return { status: 204, body: "" };
 
 		return json(404, { error: `unhandled ${method} ${url}` });
@@ -245,7 +273,11 @@ const appleBackend = (
 	makeBackend({
 		versions: [
 			{ id: "ver-live", versionString: "1.0.0", state: "READY_FOR_SALE" },
-			{ id: "ver-next", versionString: "1.1.0", state: "PREPARE_FOR_SUBMISSION" },
+			{
+				id: "ver-next",
+				versionString: "1.1.0",
+				state: "PREPARE_FOR_SUBMISSION",
+			},
 		],
 		versionLocalizations: [
 			{
@@ -280,7 +312,9 @@ describe("planApple (offline)", () => {
 	it("diffs against the editable version, not the live one", async () => {
 		const { calls, handler } = appleBackend();
 		const plan = await run(
-			planApple(ios({ "en-US": { name: LIVE.name, description: LIVE.description } })),
+			planApple(
+				ios({ "en-US": { name: LIVE.name, description: LIVE.description } }),
+			),
 			handler,
 		);
 
@@ -290,7 +324,9 @@ describe("planApple (offline)", () => {
 		// Localizations were read from the editable version's sub-resource.
 		expect(
 			calls.some(
-				(c) => c.method === "GET" && c.url.endsWith("/ver-next/appStoreVersionLocalizations"),
+				(c) =>
+					c.method === "GET" &&
+					c.url.endsWith("/ver-next/appStoreVersionLocalizations"),
 			),
 		).toBe(true);
 		expect(calls.some((c) => c.url.includes("/ver-live/"))).toBe(false);
@@ -304,15 +340,25 @@ describe("planApple (offline)", () => {
 			],
 			appInfoLocalizations: {
 				"info-live": [
-					{ id: "iloc-live", attributes: { locale: "en-US", name: "Old shipped name" } },
+					{
+						id: "iloc-live",
+						attributes: { locale: "en-US", name: "Old shipped name" },
+					},
 				],
 				"info-editable": [
-					{ id: "iloc-editable", attributes: { locale: "en-US", name: "Example App" } },
+					{
+						id: "iloc-editable",
+						attributes: { locale: "en-US", name: "Example App" },
+					},
 				],
 			},
 		});
 		const plan = await run(
-			planApple(ios({ "en-US": { name: "Example App", description: LIVE.description } })),
+			planApple(
+				ios({
+					"en-US": { name: "Example App", description: LIVE.description },
+				}),
+			),
 			handler,
 		);
 
@@ -320,10 +366,13 @@ describe("planApple (offline)", () => {
 		expect(
 			calls.some(
 				(c) =>
-					c.method === "GET" && c.url.endsWith("/v1/appInfos/info-editable/appInfoLocalizations"),
+					c.method === "GET" &&
+					c.url.endsWith("/v1/appInfos/info-editable/appInfoLocalizations"),
 			),
 		).toBe(true);
-		expect(calls.some((c) => c.url.includes("/appInfos/info-live/"))).toBe(false);
+		expect(calls.some((c) => c.url.includes("/appInfos/info-live/"))).toBe(
+			false,
+		);
 		// The name matches the *editable* appInfo, so there is nothing to change.
 		// Diffing against the read-only live appInfo would invent a name change.
 		expect(plan.changes).toEqual([]);
@@ -332,14 +381,20 @@ describe("planApple (offline)", () => {
 
 	it("fails when no version is editable, pointing at `space-elevator release`", async () => {
 		const { handler } = appleBackend({
-			versions: [{ id: "ver-live", versionString: "1.0.0", state: "READY_FOR_SALE" }],
+			versions: [
+				{ id: "ver-live", versionString: "1.0.0", state: "READY_FOR_SALE" },
+			],
 		});
 		const error = await run(
-			planApple(ios({ "en-US": { name: LIVE.name, description: "x" } })).pipe(Effect.flip),
+			planApple(ios({ "en-US": { name: LIVE.name, description: "x" } })).pipe(
+				Effect.flip,
+			),
 			handler,
 		);
 		expect((error as { _tag?: string })._tag).toBe("StoreConfigError");
-		expect((error as { message?: string }).message).toContain("space-elevator release");
+		expect((error as { message?: string }).message).toContain(
+			"space-elevator release",
+		);
 	});
 
 	it("reports no change for a local field that already equals the live value", async () => {
@@ -373,10 +428,14 @@ describe("planApple (offline)", () => {
 		// Local listing deliberately omits keywords / subtitle / privacyPolicyUrl,
 		// all of which the live store has values for.
 		const result = await run(
-			planApple(ios({ "en-US": { name: LIVE.name, description: "New description" } })).pipe(
+			planApple(
+				ios({ "en-US": { name: LIVE.name, description: "New description" } }),
+			).pipe(
 				Effect.tap((plan) =>
 					Effect.sync(() => {
-						expect(plan.changes.map((c) => c.path)).toEqual(["ios.en-US.description"]);
+						expect(plan.changes.map((c) => c.path)).toEqual([
+							"ios.en-US.description",
+						]);
 						const target = plan.targets[0];
 						expect(target?.version).toEqual({ description: "New description" });
 						expect(target?.version).not.toHaveProperty("keywords");
@@ -393,13 +452,20 @@ describe("planApple (offline)", () => {
 		// The wire payload carries no key for the omitted fields, so ASC leaves the
 		// console-written values alone rather than nulling them.
 		const versionPatch = parseBody(
-			calls.find((c) => c.method === "PATCH" && c.url.includes("/appStoreVersionLocalizations/"))
-				?.body,
+			calls.find(
+				(c) =>
+					c.method === "PATCH" &&
+					c.url.includes("/appStoreVersionLocalizations/"),
+			)?.body,
 		);
-		expect(versionPatch.data.attributes).toEqual({ description: "New description" });
+		expect(versionPatch.data.attributes).toEqual({
+			description: "New description",
+		});
 		// The appInfo half had nothing to say, so it is not written at all.
 		expect(
-			calls.some((c) => c.method === "PATCH" && c.url.includes("/appInfoLocalizations/")),
+			calls.some(
+				(c) => c.method === "PATCH" && c.url.includes("/appInfoLocalizations/"),
+			),
 		).toBe(false);
 	});
 
@@ -506,19 +572,30 @@ describe("applyApple (offline)", () => {
 		]);
 
 		expect(
-			calls.filter((c) => c.method === "PATCH" && c.url.endsWith("/appInfoLocalizations/iloc-en")),
-		).toHaveLength(1);
-		expect(
 			calls.filter(
-				(c) => c.method === "PATCH" && c.url.endsWith("/appStoreVersionLocalizations/vloc-en"),
+				(c) =>
+					c.method === "PATCH" &&
+					c.url.endsWith("/appInfoLocalizations/iloc-en"),
 			),
 		).toHaveLength(1);
 		expect(
-			calls.filter((c) => c.method === "POST" && c.url.endsWith("/v1/appInfoLocalizations")),
+			calls.filter(
+				(c) =>
+					c.method === "PATCH" &&
+					c.url.endsWith("/appStoreVersionLocalizations/vloc-en"),
+			),
 		).toHaveLength(1);
 		expect(
 			calls.filter(
-				(c) => c.method === "POST" && c.url.endsWith("/v1/appStoreVersionLocalizations"),
+				(c) =>
+					c.method === "POST" && c.url.endsWith("/v1/appInfoLocalizations"),
+			),
+		).toHaveLength(1);
+		expect(
+			calls.filter(
+				(c) =>
+					c.method === "POST" &&
+					c.url.endsWith("/v1/appStoreVersionLocalizations"),
 			),
 		).toHaveLength(1);
 	});
@@ -526,23 +603,34 @@ describe("applyApple (offline)", () => {
 	it("sends locale plus the owning relationship on each create", async () => {
 		const { calls, handler } = appleBackend();
 		await run(
-			planApple(ios({ "fr-FR": { name: "Exemple App", description: "Description FR" } })).pipe(
-				Effect.flatMap(applyApple),
-			),
+			planApple(
+				ios({
+					"fr-FR": { name: "Exemple App", description: "Description FR" },
+				}),
+			).pipe(Effect.flatMap(applyApple)),
 			handler,
 		);
 
 		const infoPost = parseBody(
-			calls.find((c) => c.method === "POST" && c.url.endsWith("/v1/appInfoLocalizations"))?.body,
+			calls.find(
+				(c) =>
+					c.method === "POST" && c.url.endsWith("/v1/appInfoLocalizations"),
+			)?.body,
 		);
 		expect(infoPost.data.type).toBe("appInfoLocalizations");
 		expect(infoPost.data.attributes.locale).toBe("fr-FR");
 		expect(infoPost.data.attributes.name).toBe("Exemple App");
-		expect(infoPost.data.relationships?.appInfo?.data).toEqual({ type: "appInfos", id: "info-1" });
+		expect(infoPost.data.relationships?.appInfo?.data).toEqual({
+			type: "appInfos",
+			id: "info-1",
+		});
 
 		const versionPost = parseBody(
-			calls.find((c) => c.method === "POST" && c.url.endsWith("/v1/appStoreVersionLocalizations"))
-				?.body,
+			calls.find(
+				(c) =>
+					c.method === "POST" &&
+					c.url.endsWith("/v1/appStoreVersionLocalizations"),
+			)?.body,
 		);
 		expect(versionPost.data.type).toBe("appStoreVersionLocalizations");
 		expect(versionPost.data.attributes.locale).toBe("fr-FR");
@@ -554,25 +642,36 @@ describe("applyApple (offline)", () => {
 	});
 
 	it("updates the version locale Apple added when the appInfo locale was created", async () => {
-		const { calls, handler } = appleBackend({ appInfoCreateAddsVersionLocale: true });
+		const { calls, handler } = appleBackend({
+			appInfoCreateAddsVersionLocale: true,
+		});
 		const result = await run(
-			planApple(ios({ "fr-FR": { name: "Exemple App", description: "Description FR" } })).pipe(
-				Effect.flatMap(applyApple),
-			),
+			planApple(
+				ios({
+					"fr-FR": { name: "Exemple App", description: "Description FR" },
+				}),
+			).pipe(Effect.flatMap(applyApple)),
 			handler,
 		);
 
-		expect(result.created).toEqual([{ resource: "appInfo", locale: "fr-FR", id: "iloc-created" }]);
+		expect(result.created).toEqual([
+			{ resource: "appInfo", locale: "fr-FR", id: "iloc-created" },
+		]);
 		expect(
 			calls.filter(
-				(c) => c.method === "POST" && c.url.endsWith("/v1/appStoreVersionLocalizations"),
+				(c) =>
+					c.method === "POST" &&
+					c.url.endsWith("/v1/appStoreVersionLocalizations"),
 			),
 		).toHaveLength(0);
 		const patch = calls.find(
 			(c) =>
-				c.method === "PATCH" && c.url.endsWith("/appStoreVersionLocalizations/vloc-auto-fr-FR"),
+				c.method === "PATCH" &&
+				c.url.endsWith("/appStoreVersionLocalizations/vloc-auto-fr-FR"),
 		);
-		expect(parseBody(patch?.body).data.attributes.description).toBe("Description FR");
+		expect(parseBody(patch?.body).data.attributes.description).toBe(
+			"Description FR",
+		);
 	});
 
 	it("writes nothing when the plan has no changes", async () => {
@@ -602,8 +701,12 @@ describe("applyApple (offline)", () => {
 });
 
 describe("categories, copyright and App Review (offline)", () => {
-	const listing = { "en-US": { name: LIVE.name, description: LIVE.description } };
-	const withAppLevel = (overrides: Partial<AppleStoreConfig> = {}): AppleStoreConfig => ({
+	const listing = {
+		"en-US": { name: LIVE.name, description: LIVE.description },
+	};
+	const withAppLevel = (
+		overrides: Partial<AppleStoreConfig> = {},
+	): AppleStoreConfig => ({
 		...ios(listing),
 		primaryCategory: "WEATHER",
 		secondaryCategory: "TRAVEL",
@@ -662,7 +765,10 @@ describe("categories, copyright and App Review (offline)", () => {
 
 	it("writes categories on the appInfo, copyright on the version, and creates App Review details", async () => {
 		const { calls, handler } = appleBackend();
-		const result = await run(planApple(withAppLevel()).pipe(Effect.flatMap(applyApple)), handler);
+		const result = await run(
+			planApple(withAppLevel()).pipe(Effect.flatMap(applyApple)),
+			handler,
+		);
 
 		expect(result.fields).toEqual(["categories", "copyright", "review"]);
 
@@ -675,7 +781,8 @@ describe("categories, copyright and App Review (offline)", () => {
 		});
 
 		const copyright = calls.find(
-			(c) => c.method === "PATCH" && c.url.endsWith("/v1/appStoreVersions/ver-next"),
+			(c) =>
+				c.method === "PATCH" && c.url.endsWith("/v1/appStoreVersions/ver-next"),
 		);
 		expect(parseAny(copyright?.body).data.attributes).toEqual({
 			copyright: "2026 Example Co.",
@@ -702,7 +809,11 @@ describe("categories, copyright and App Review (offline)", () => {
 			reviewDetails: {
 				"ver-next": {
 					id: "review-1",
-					attributes: { contactFirstName: "Sam", demoAccountPassword: "secret", notes: "Old" },
+					attributes: {
+						contactFirstName: "Sam",
+						demoAccountPassword: "secret",
+						notes: "Old",
+					},
 				},
 			},
 		});
@@ -719,9 +830,9 @@ describe("categories, copyright and App Review (offline)", () => {
 		);
 
 		const writes = calls.filter((c) => c.method !== "GET");
-		expect(writes.map((c) => `${c.method} ${c.url.replace(/^https:\/\/[^/]+/, "")}`)).toEqual([
-			"PATCH /v1/appStoreReviewDetails/review-1",
-		]);
+		expect(
+			writes.map((c) => `${c.method} ${c.url.replace(/^https:\/\/[^/]+/, "")}`),
+		).toEqual(["PATCH /v1/appStoreReviewDetails/review-1"]);
 		expect(parseAny(writes[0]?.body).data.attributes).toEqual({ notes: "New" });
 	});
 });
@@ -793,11 +904,13 @@ describe("planPlay (offline)", () => {
 			"android.contactEmail",
 			"android.contactWebsite",
 		]);
-		expect(plan.changes.find((c) => c.path === "android.contactEmail")).toEqual({
-			path: "android.contactEmail",
-			from: "old@example.com",
-			to: "hello@example.com",
-		});
+		expect(plan.changes.find((c) => c.path === "android.contactEmail")).toEqual(
+			{
+				path: "android.contactEmail",
+				from: "old@example.com",
+				to: "hello@example.com",
+			},
+		);
 		// defaultLanguage matched live and contactPhone is absent locally, so
 		// neither reaches the write.
 		expect(plan.details).toEqual({
@@ -861,7 +974,11 @@ describe("applyPlay (offline)", () => {
 		const { calls, handler } = playBackend();
 		const result = await run(applyPlay(plan), handler);
 
-		expect(result).toEqual({ languages: [], detailsWritten: false, committed: false });
+		expect(result).toEqual({
+			languages: [],
+			detailsWritten: false,
+			committed: false,
+		});
 		expect(calls.some((c) => c.url.includes("/edits"))).toBe(false);
 		expect(calls).toEqual([]);
 	});
@@ -877,7 +994,10 @@ interface LiveSettings {
 	readonly contentRights?: string;
 	readonly ageRating?: Record<string, string | boolean | null>;
 	/** The price in effect; absent means the app has no price schedule (404). */
-	readonly price?: { readonly baseTerritory: string; readonly customerPrice: string };
+	readonly price?: {
+		readonly baseTerritory: string;
+		readonly customerPrice: string;
+	};
 	/** Absent means availability was never set (404). */
 	readonly availability?: {
 		readonly availableInNewTerritories: boolean;
@@ -895,25 +1015,41 @@ const settingsBackend = (live: LiveSettings) => {
 	const handler = (req: HttpRequest): HttpResponse => {
 		const { method, url, body } = req;
 		calls.push({ method, url, body });
-		if (method === "GET" && url.includes("/v1/apps/app-1?fields[apps]=contentRightsDeclaration")) {
+		if (
+			method === "GET" &&
+			url.includes("/v1/apps/app-1?fields[apps]=contentRightsDeclaration")
+		) {
 			return json(200, {
-				data: { id: "app-1", attributes: { contentRightsDeclaration: live.contentRights ?? null } },
+				data: {
+					id: "app-1",
+					attributes: { contentRightsDeclaration: live.contentRights ?? null },
+				},
 			});
 		}
-		if (method === "GET" && url.endsWith("/v1/appInfos/info-1/ageRatingDeclaration")) {
-			return json(200, { data: { id: "age-1", attributes: live.ageRating ?? {} } });
+		if (
+			method === "GET" &&
+			url.endsWith("/v1/appInfos/info-1/ageRatingDeclaration")
+		) {
+			return json(200, {
+				data: { id: "age-1", attributes: live.ageRating ?? {} },
+			});
 		}
 		if (method === "GET" && url.includes("/v1/apps/app-1/appPriceSchedule")) {
 			return live.price
 				? json(200, {
 						data: {
 							id: "sched-1",
-							relationships: { baseTerritory: { data: { id: live.price.baseTerritory } } },
+							relationships: {
+								baseTerritory: { data: { id: live.price.baseTerritory } },
+							},
 						},
 					})
 				: json(404, { errors: [{ status: "404" }] });
 		}
-		if (method === "GET" && url.includes("/v1/appPriceSchedules/sched-1/manualPrices")) {
+		if (
+			method === "GET" &&
+			url.includes("/v1/appPriceSchedules/sched-1/manualPrices")
+		) {
 			return json(200, {
 				data: [
 					{
@@ -928,7 +1064,11 @@ const settingsBackend = (live: LiveSettings) => {
 					},
 				],
 				included: [
-					{ type: "appPricePoints", id: "pp-old", attributes: { customerPrice: "0.00" } },
+					{
+						type: "appPricePoints",
+						id: "pp-old",
+						attributes: { customerPrice: "0.00" },
+					},
 					{
 						type: "appPricePoints",
 						id: "pp-now",
@@ -938,8 +1078,13 @@ const settingsBackend = (live: LiveSettings) => {
 			});
 		}
 		// Two pages, so the lookup has to follow links.next.
-		if (method === "GET" && url.includes("/v1/apps/app-1/appPricePoints?cursor=2")) {
-			return json(200, { data: [{ id: "pp-199", attributes: { customerPrice: "1.99" } }] });
+		if (
+			method === "GET" &&
+			url.includes("/v1/apps/app-1/appPricePoints?cursor=2")
+		) {
+			return json(200, {
+				data: [{ id: "pp-199", attributes: { customerPrice: "1.99" } }],
+			});
 		}
 		if (method === "GET" && url.includes("/v1/apps/app-1/appPricePoints")) {
 			return json(200, {
@@ -953,13 +1098,17 @@ const settingsBackend = (live: LiveSettings) => {
 						data: {
 							id: "avail-1",
 							attributes: {
-								availableInNewTerritories: live.availability.availableInNewTerritories,
+								availableInNewTerritories:
+									live.availability.availableInNewTerritories,
 							},
 						},
 					})
 				: json(404, { errors: [{ status: "404" }] });
 		}
-		if (method === "GET" && url.includes("/v2/appAvailabilities/avail-1/territoryAvailabilities")) {
+		if (
+			method === "GET" &&
+			url.includes("/v2/appAvailabilities/avail-1/territoryAvailabilities")
+		) {
 			return json(200, {
 				data: (live.availability?.territories ?? []).map((t) => ({
 					id: `ta-${t.territory}`,
@@ -973,8 +1122,11 @@ const settingsBackend = (live: LiveSettings) => {
 		}
 		if (
 			(method === "PATCH" &&
-				/\/v1\/(apps|ageRatingDeclarations|territoryAvailabilities)\/[^/?]+$/.test(url)) ||
-			(method === "POST" && /\/v[12]\/(appPriceSchedules|appAvailabilities)$/.test(url))
+				/\/v1\/(apps|ageRatingDeclarations|territoryAvailabilities)\/[^/?]+$/.test(
+					url,
+				)) ||
+			(method === "POST" &&
+				/\/v[12]\/(appPriceSchedules|appAvailabilities)$/.test(url))
 		) {
 			return json(200, { data: { id: "written" } });
 		}
@@ -989,7 +1141,11 @@ const withSettings = (): AppleStoreConfig => ({
 	contentRights: "USES_THIRD_PARTY_CONTENT",
 	price: { baseTerritory: "USA", customerPrice: "1.99" },
 	availability: { territories: "all", availableInNewTerritories: true },
-	ageRating: { violenceCartoonOrFantasy: "NONE", gambling: false, advertising: false },
+	ageRating: {
+		violenceCartoonOrFantasy: "NONE",
+		gambling: false,
+		advertising: false,
+	},
 });
 
 const settingsWrites = (calls: ReadonlyArray<Recorded>) =>
@@ -1005,7 +1161,9 @@ describe("app settings (offline)", () => {
 	it("reads none of the settings when the config has none", async () => {
 		const { calls, handler } = settingsBackend({});
 		await run(
-			planApple(ios({ "en-US": { name: LIVE.name, description: LIVE.description } })),
+			planApple(
+				ios({ "en-US": { name: LIVE.name, description: LIVE.description } }),
+			),
 			handler,
 		);
 		expect(
@@ -1020,7 +1178,11 @@ describe("app settings (offline)", () => {
 	it("plans nothing and writes nothing when every setting already matches", async () => {
 		const { calls, handler } = settingsBackend({
 			contentRights: "USES_THIRD_PARTY_CONTENT",
-			ageRating: { violenceCartoonOrFantasy: "NONE", gambling: false, advertising: false },
+			ageRating: {
+				violenceCartoonOrFantasy: "NONE",
+				gambling: false,
+				advertising: false,
+			},
 			price: { baseTerritory: "USA", customerPrice: "1.99" },
 			availability: {
 				availableInNewTerritories: true,
@@ -1040,7 +1202,11 @@ describe("app settings (offline)", () => {
 
 	it("sets every setting on an app that has none", async () => {
 		const { calls, handler } = settingsBackend({
-			ageRating: { violenceCartoonOrFantasy: null, gambling: false, advertising: null },
+			ageRating: {
+				violenceCartoonOrFantasy: null,
+				gambling: false,
+				advertising: null,
+			},
 		});
 		const plan = await run(planApple(withSettings()), handler);
 		expect(plan.changes).toEqual([
@@ -1052,7 +1218,12 @@ describe("app settings (offline)", () => {
 		]);
 
 		const result = await run(applyApple(plan), handler);
-		expect(result.fields).toEqual(["contentRights", "ageRating", "price", "availability"]);
+		expect(result.fields).toEqual([
+			"contentRights",
+			"ageRating",
+			"price",
+			"availability",
+		]);
 		const writes = settingsWrites(calls);
 		const bodyOf = (pattern: RegExp) =>
 			JSON.parse(String(writes.find((c) => pattern.test(c.url))?.body ?? "{}"));
@@ -1067,9 +1238,13 @@ describe("app settings (offline)", () => {
 		});
 		const price = bodyOf(/appPriceSchedules$/);
 		expect(price.data.relationships.baseTerritory.data.id).toBe("USA");
-		expect(price.included[0].relationships.appPricePoint.data.id).toBe("pp-199");
+		expect(price.included[0].relationships.appPricePoint.data.id).toBe(
+			"pp-199",
+		);
 		const availability = bodyOf(/appAvailabilities$/);
-		expect(availability.data.attributes).toEqual({ availableInNewTerritories: true });
+		expect(availability.data.attributes).toEqual({
+			availableInNewTerritories: true,
+		});
 		expect(
 			availability.included.map(
 				(t: {

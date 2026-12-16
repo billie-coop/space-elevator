@@ -18,7 +18,8 @@ export const screenshotDir = (args: {
 	readonly platformDir: string;
 	readonly locale: string;
 	readonly deviceFamily: DeviceFamilyId;
-}): string => join(args.platformDir, "screenshots", args.locale, args.deviceFamily);
+}): string =>
+	join(args.platformDir, "screenshots", args.locale, args.deviceFamily);
 
 /**
  * Ordered absolute image paths in a directory, **sorted by filename** — so a

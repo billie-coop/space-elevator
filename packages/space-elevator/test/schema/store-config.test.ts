@@ -11,7 +11,11 @@ import {
 	writeAppleStoreConfig,
 	writePlayStoreConfig,
 } from "../../src/schema/load";
-import { familySizes, resolveScreenshotFiles, screenshotDir } from "../../src/schema/screenshots";
+import {
+	familySizes,
+	resolveScreenshotFiles,
+	screenshotDir,
+} from "../../src/schema/screenshots";
 import {
 	type AppleStoreConfig as AppleConfig,
 	AppleStoreConfig,
@@ -26,7 +30,9 @@ const makeWorkspace = async (): Promise<string> => {
 		writeAppleStoreConfig(appDir, {
 			bundleId: "com.example.app",
 			primaryCategory: "BUSINESS",
-			locales: { "en-US": { name: "Example App", description: "An example app." } },
+			locales: {
+				"en-US": { name: "Example App", description: "An example app." },
+			},
 		}),
 	);
 	await Effect.runPromise(
@@ -47,11 +53,15 @@ const makeWorkspace = async (): Promise<string> => {
 
 describe("stores/ workspace", () => {
 	it("loads + validates both platform files", async () => {
-		const ws = await Effect.runPromise(loadStoreWorkspace(await makeWorkspace()));
+		const ws = await Effect.runPromise(
+			loadStoreWorkspace(await makeWorkspace()),
+		);
 		expect(ws.ios?.bundleId).toBe("com.example.app");
 		expect(ws.android?.packageName).toBe("com.example.app");
 		expect(ws.ios?.locales["en-US"]?.name).toBe("Example App");
-		expect(ws.android?.locales["en-US"]?.shortDescription).toBe("An example app.");
+		expect(ws.android?.locales["en-US"]?.shortDescription).toBe(
+			"An example app.",
+		);
 	});
 
 	it("loads each platform individually", async () => {
@@ -68,7 +78,10 @@ describe("validation", () => {
 		const bad = {
 			bundleId: "a.b.c",
 			locales: {
-				"en-US": { name: "This app name is far too long for the App Store", description: "ok" },
+				"en-US": {
+					name: "This app name is far too long for the App Store",
+					description: "ok",
+				},
 			},
 		};
 		const err = await Effect.runPromise(
@@ -91,7 +104,9 @@ describe("validation", () => {
 		const err = await Effect.runPromise(
 			Schema.decodeEffect(PlayStoreConfig)(bad).pipe(Effect.flip),
 		);
-		expect(err.message).toContain("Play short description must be ≤ 80 characters");
+		expect(err.message).toContain(
+			"Play short description must be ≤ 80 characters",
+		);
 	});
 });
 
@@ -126,11 +141,17 @@ describe("screenshots", () => {
 		await writeFile(join(dir, "02-b.png"), "x");
 		await writeFile(join(dir, "notes.txt"), "x");
 		const files = await Effect.runPromise(resolveScreenshotFiles(dir));
-		expect(files.map((f) => f.split("/").pop())).toEqual(["01-a.png", "02-b.png", "03-c.png"]);
+		expect(files.map((f) => f.split("/").pop())).toEqual([
+			"01-a.png",
+			"02-b.png",
+			"03-c.png",
+		]);
 	});
 
 	it("returns [] for a missing directory", async () => {
-		const files = await Effect.runPromise(resolveScreenshotFiles("/nope/does/not/exist"));
+		const files = await Effect.runPromise(
+			resolveScreenshotFiles("/nope/does/not/exist"),
+		);
 		expect(files).toEqual([]);
 	});
 });
@@ -150,10 +171,18 @@ describe("iPhone Duo family", () => {
 describe("Apple Watch families", () => {
 	it("map to App Store Connect watch display types with both case sizes", () => {
 		expect(DEVICE_FAMILIES["watch-ultra"].storeType).toBe("APP_WATCH_ULTRA");
-		expect(DEVICE_FAMILIES["watch-series-10"].storeType).toBe("APP_WATCH_SERIES_10");
-		expect(DEVICE_FAMILIES["watch-series-7"].storeType).toBe("APP_WATCH_SERIES_7");
-		expect(DEVICE_FAMILIES["watch-series-4"].storeType).toBe("APP_WATCH_SERIES_4");
-		expect(DEVICE_FAMILIES["watch-series-3"].storeType).toBe("APP_WATCH_SERIES_3");
+		expect(DEVICE_FAMILIES["watch-series-10"].storeType).toBe(
+			"APP_WATCH_SERIES_10",
+		);
+		expect(DEVICE_FAMILIES["watch-series-7"].storeType).toBe(
+			"APP_WATCH_SERIES_7",
+		);
+		expect(DEVICE_FAMILIES["watch-series-4"].storeType).toBe(
+			"APP_WATCH_SERIES_4",
+		);
+		expect(DEVICE_FAMILIES["watch-series-3"].storeType).toBe(
+			"APP_WATCH_SERIES_3",
+		);
 		expect(familySizes("watch-ultra")).toEqual([
 			{ width: 410, height: 502 },
 			{ width: 422, height: 514 },
@@ -195,7 +224,12 @@ describe("Apple Watch families", () => {
 		await mkdir(dir, { recursive: true });
 		await writeFile(join(dir, "01.png"), "x");
 		const sources = await Effect.runPromise(
-			resolveSources({ appDir, platform: "android", locales: ["en-US"], configured: undefined }),
+			resolveSources({
+				appDir,
+				platform: "android",
+				locales: ["en-US"],
+				configured: undefined,
+			}),
 		);
 		expect(sources).toEqual([]);
 	});
@@ -207,7 +241,9 @@ describe("Apple-only workspace", () => {
 		const config: AppleConfig = {
 			bundleId: "com.example.app",
 			versionFile: "../core/build.zig.zon",
-			locales: { "en-US": { name: "Example App", description: "An example app." } },
+			locales: {
+				"en-US": { name: "Example App", description: "An example app." },
+			},
 		};
 		await Effect.runPromise(writeAppleStoreConfig(appDir, config));
 		const ws = await Effect.runPromise(loadStoreWorkspace(appDir));

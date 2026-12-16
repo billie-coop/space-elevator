@@ -20,8 +20,9 @@ export const inspectAppleScreenshots = (
 		const asc = yield* AscClient;
 		const versions = yield* asc.getAppStoreVersions(appId);
 		const version =
-			versions.find((v) => APPLE_LIVE_STATES.includes(v.attributes.appStoreState ?? "")) ??
-			versions[0];
+			versions.find((v) =>
+				APPLE_LIVE_STATES.includes(v.attributes.appStoreState ?? ""),
+			) ?? versions[0];
 		if (!version) return [];
 
 		const locs = yield* asc.getVersionLocalizations(version.id);
@@ -29,7 +30,10 @@ export const inspectAppleScreenshots = (
 		if (!loc) return [];
 
 		const sets = yield* asc.getScreenshotSets(loc.id);
-		return sets.map((s) => ({ displayType: s.displayType, count: s.shots.length }));
+		return sets.map((s) => ({
+			displayType: s.displayType,
+			count: s.shots.length,
+		}));
 	});
 
 export const inspectPlayImages = (

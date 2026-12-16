@@ -25,7 +25,9 @@ type Platform = (typeof PLATFORMS)[number];
 const describeBuild = (b: AscBuild): string =>
 	`#${b.buildNumber ?? b.id} ${b.processingState ?? "UNKNOWN"}`;
 
-const printScreenshots = (plans: ReadonlyArray<ScreenshotSetPlan> | undefined): void => {
+const printScreenshots = (
+	plans: ReadonlyArray<ScreenshotSetPlan> | undefined,
+): void => {
 	if (!plans) {
 		console.log("   screenshots: ⏭️  skipped (--no-screenshots)");
 		return;
@@ -53,9 +55,12 @@ const printPlan = (args: {
 			}`,
 		);
 		console.log(
-			apple.version ? "   listing:" : "   listing (vs the live version, which Apple copies in):",
+			apple.version
+				? "   listing:"
+				: "   listing (vs the live version, which Apple copies in):",
 		);
-		if (apple.listing.changes.length === 0) console.log("   — already up to date —");
+		if (apple.listing.changes.length === 0)
+			console.log("   — already up to date —");
 		for (const c of apple.listing.changes) console.log(showChange(c));
 		if (apple.listing.newLocales.length) {
 			console.log(`   + new locale(s): ${apple.listing.newLocales.join(", ")}`);
@@ -82,7 +87,8 @@ const printPlan = (args: {
 		if (!play.push) console.log("   listing: ⏭️  skipped (--no-play-listing)");
 		else {
 			console.log("   listing (live as soon as committed):");
-			if (play.push.changes.length === 0) console.log("   — already up to date —");
+			if (play.push.changes.length === 0)
+				console.log("   — already up to date —");
 			for (const c of play.push.changes) console.log(showChange(c));
 		}
 		console.log(
@@ -91,7 +97,8 @@ const printPlan = (args: {
 				: "   ⚠️  no what's-new in stores/android/metadata.json",
 		);
 		printScreenshots(play.screenshots);
-	} else if (args.platform === "ios") console.log("\n🤖 Play: ⏭️  skipped (--platform=ios)");
+	} else if (args.platform === "ios")
+		console.log("\n🤖 Play: ⏭️  skipped (--platform=ios)");
 	else console.log("\n🤖 Play: ⏭️  creds/android config absent");
 };
 
@@ -181,11 +188,16 @@ export const shipProgram = (options: {
 			override: process.env.RELEASE_VERSION,
 		});
 		console.log(`\n========== STORE SHIP — v${versionString} ==========`);
-		console.log("(stages the whole release up to the manual submit-for-review gate)");
+		console.log(
+			"(stages the whole release up to the manual submit-for-review gate)",
+		);
 
 		const ios = platform !== "android" && hasAppleCreds() ? ws.ios : undefined;
-		const android = platform !== "ios" && hasGoogleCreds() ? ws.android : undefined;
-		const playVersionCode = android ? yield* readExpoAndroidVersionCode(options.appDir) : undefined;
+		const android =
+			platform !== "ios" && hasGoogleCreds() ? ws.android : undefined;
+		const playVersionCode = android
+			? yield* readExpoAndroidVersionCode(options.appDir)
+			: undefined;
 		const plan = yield* planShip({
 			appDir: options.appDir,
 			versionString,
@@ -227,5 +239,7 @@ export const shipProgram = (options: {
 			report: printEvent,
 		});
 
-		console.log(`\n✅ ${versionString} staged. Next: \`space-elevator submit-review\`.`);
+		console.log(
+			`\n✅ ${versionString} staged. Next: \`space-elevator submit-review\`.`,
+		);
 	});

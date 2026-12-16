@@ -16,7 +16,8 @@
 	--site-code-text: #e6e9ee;
 	--out-add: #6ee7b7;
 	color-scheme: dark;
-	font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	font-family:
+		system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 	color: var(--site-text);
 	background: var(--site-bg);
 }

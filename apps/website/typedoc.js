@@ -9,7 +9,8 @@
 	// Seed TypeDoc's Settings with the site theme on the first visit.
 	try {
 		if (localStorage.getItem("tsd-theme")) return;
-		const theme = localStorage.getItem("billie-coop-theme") === "light" ? "light" : "dark";
+		const theme =
+			localStorage.getItem("billie-coop-theme") === "light" ? "light" : "dark";
 		localStorage.setItem("tsd-theme", theme);
 		document.documentElement.dataset.theme = theme;
 		const select = document.getElementById("tsd-theme");

@@ -4,7 +4,8 @@ import { StoreApiError, type StoreError } from "../errors";
 import { HttpClient } from "../http/HttpClient";
 import { decodeJson, expectJson } from "../http/json";
 
-export const PLAY_BASE_URL = "https://androidpublisher.googleapis.com/androidpublisher/v3";
+export const PLAY_BASE_URL =
+	"https://androidpublisher.googleapis.com/androidpublisher/v3";
 /** Media uploads sit under a different prefix on the same host. */
 export const PLAY_UPLOAD_BASE_URL =
 	"https://androidpublisher.googleapis.com/upload/androidpublisher/v3";
@@ -36,7 +37,9 @@ const PlayReview = Schema.Struct({
 						reviewerLanguage: Schema.optional(Schema.NullOr(Schema.String)),
 						lastModified: Schema.optional(
 							Schema.NullOr(
-								Schema.Struct({ seconds: Schema.optional(Schema.NullOr(Schema.String)) }),
+								Schema.Struct({
+									seconds: Schema.optional(Schema.NullOr(Schema.String)),
+								}),
 							),
 						),
 						appVersionName: Schema.optional(Schema.NullOr(Schema.String)),
@@ -47,7 +50,9 @@ const PlayReview = Schema.Struct({
 		),
 	),
 });
-const ReviewsResponse = Schema.Struct({ reviews: Schema.optional(Schema.Array(PlayReview)) });
+const ReviewsResponse = Schema.Struct({
+	reviews: Schema.optional(Schema.Array(PlayReview)),
+});
 export type PlayReviewResource = Schema.Schema.Type<typeof PlayReview>;
 
 const ReleaseLifecycle = Schema.Struct({
@@ -56,7 +61,11 @@ const ReleaseLifecycle = Schema.Struct({
 	releaseLifecycleState: Schema.optional(Schema.NullOr(Schema.String)),
 	activeArtifacts: Schema.optional(
 		Schema.NullOr(
-			Schema.Array(Schema.Struct({ versionCode: Schema.optional(Schema.NullOr(Schema.Finite)) })),
+			Schema.Array(
+				Schema.Struct({
+					versionCode: Schema.optional(Schema.NullOr(Schema.Finite)),
+				}),
+			),
 		),
 	),
 });
@@ -84,7 +93,11 @@ const TrackReleaseSchema = Schema.Struct({
 	versionCodes: Schema.optional(Schema.NullOr(Schema.Array(Schema.String))),
 	userFraction: Schema.optional(Schema.NullOr(Schema.Finite)),
 	releaseNotes: Schema.optional(
-		Schema.NullOr(Schema.Array(Schema.Struct({ language: Schema.String, text: Schema.String }))),
+		Schema.NullOr(
+			Schema.Array(
+				Schema.Struct({ language: Schema.String, text: Schema.String }),
+			),
+		),
 	),
 });
 const TracksResponse = Schema.Struct({
@@ -93,7 +106,9 @@ const TracksResponse = Schema.Struct({
 			Schema.Array(
 				Schema.Struct({
 					track: Schema.String,
-					releases: Schema.optional(Schema.NullOr(Schema.Array(TrackReleaseSchema))),
+					releases: Schema.optional(
+						Schema.NullOr(Schema.Array(TrackReleaseSchema)),
+					),
 				}),
 			),
 		),
@@ -129,7 +144,9 @@ const Image = Schema.Struct({
 	sha1: Schema.optional(Schema.NullOr(Schema.String)),
 	sha256: Schema.optional(Schema.NullOr(Schema.String)),
 });
-const ImagesResponse = Schema.Struct({ images: Schema.optional(Schema.Array(Image)) });
+const ImagesResponse = Schema.Struct({
+	images: Schema.optional(Schema.Array(Image)),
+});
 
 /** One live image, with the hashes Play computed over the uploaded file (hex). */
 export interface PlayImage {
@@ -186,7 +203,10 @@ export interface SetReleaseNotesResult {
 }
 
 const maxVersionCode = (r: MutableRelease): number =>
-	Math.max(0, ...(r.versionCodes ?? []).map(Number).filter((n) => !Number.isNaN(n)));
+	Math.max(
+		0,
+		...(r.versionCodes ?? []).map(Number).filter((n) => !Number.isNaN(n)),
+	);
 
 const summarize = (r: MutableRelease): PlayReleaseSummary => ({
 	name: r.name,
@@ -238,7 +258,9 @@ export class PlayClient extends Context.Service<
 			readonly track: string;
 			readonly release: PlayTrackRelease;
 		}) => Effect.Effect<void, StoreError>;
-		readonly getDetails: (packageName: string) => Effect.Effect<PlayDetails, StoreError>;
+		readonly getDetails: (
+			packageName: string,
+		) => Effect.Effect<PlayDetails, StoreError>;
 		readonly getImages: (
 			packageName: string,
 			language?: string,
@@ -249,7 +271,10 @@ export class PlayClient extends Context.Service<
 		 */
 		readonly listImages: (input: {
 			readonly packageName: string;
-			readonly sets: ReadonlyArray<{ readonly language: string; readonly imageType: string }>;
+			readonly sets: ReadonlyArray<{
+				readonly language: string;
+				readonly imageType: string;
+			}>;
 		}) => Effect.Effect<ReadonlyArray<PlayImageSet>, StoreError>;
 		/**
 		 * Attach release notes to the draft release on a track (the one `eas submit`
@@ -291,7 +316,9 @@ export class PlayClient extends Context.Service<
 			readonly packageName: string;
 			readonly images: ReadonlyArray<PlayImageUpload>;
 			/** Called as each set lands in the edit; nothing is live until the commit. */
-			readonly onSet?: (set: PlayImageUploadResult["uploaded"][number]) => Effect.Effect<void>;
+			readonly onSet?: (
+				set: PlayImageUploadResult["uploaded"][number],
+			) => Effect.Effect<void>;
 		}) => Effect.Effect<PlayImageUploadResult, StoreError>;
 	}
 >()("space-elevator/PlayClient") {}
@@ -301,7 +328,10 @@ export interface PlayImageUpload {
 	readonly language: string;
 	/** A Play image type, e.g. `phoneScreenshots` or `featureGraphic`. */
 	readonly imageType: string;
-	readonly files: ReadonlyArray<{ readonly fileName: string; readonly bytes: Uint8Array }>;
+	readonly files: ReadonlyArray<{
+		readonly fileName: string;
+		readonly bytes: Uint8Array;
+	}>;
 }
 
 export interface PlayImageUploadResult {
@@ -350,17 +380,27 @@ export const PlayClientLive = Layer.effect(
 					headers: {
 						authorization: `Bearer ${bearer}`,
 						accept: "application/json",
-						...(input.body ? { "content-type": input.contentType ?? "application/json" } : {}),
+						...(input.body
+							? { "content-type": input.contentType ?? "application/json" }
+							: {}),
 					},
 					body: input.body,
 				});
 			});
 
-		const ensureOk = (url: string, res: { readonly status: number; readonly body: string }) =>
+		const ensureOk = (
+			url: string,
+			res: { readonly status: number; readonly body: string },
+		) =>
 			res.status >= 200 && res.status < 300
 				? Effect.void
 				: Effect.fail(
-						new StoreApiError({ store: "google", status: res.status, url, body: res.body }),
+						new StoreApiError({
+							store: "google",
+							status: res.status,
+							url,
+							body: res.body,
+						}),
 					);
 
 		return {
@@ -386,7 +426,10 @@ export const PlayClientLive = Layer.effect(
 					});
 
 					// Best-effort cleanup: abandon the read-only edit; ignore failures.
-					yield* authedRequest({ method: "DELETE", url: `${base}/${edit.id}` }).pipe(Effect.ignore);
+					yield* authedRequest({
+						method: "DELETE",
+						url: `${base}/${edit.id}`,
+					}).pipe(Effect.ignore);
 
 					return listings.listings ?? [];
 				}),
@@ -397,7 +440,12 @@ export const PlayClientLive = Layer.effect(
 					// returns reviews with text from roughly the last week.
 					const url = `${PLAY_BASE_URL}/applications/${packageName}/reviews?maxResults=${limit}`;
 					const res = yield* authedRequest({ method: "GET", url });
-					const parsed = yield* decodeJson({ store: "google", url, res, schema: ReviewsResponse });
+					const parsed = yield* decodeJson({
+						store: "google",
+						url,
+						res,
+						schema: ReviewsResponse,
+					});
 					return parsed.reviews ?? [];
 				}),
 
@@ -413,7 +461,8 @@ export const PlayClientLive = Layer.effect(
 					});
 					return (parsed.releases ?? []).map((r) => ({
 						...(r.releaseName ? { name: r.releaseName } : {}),
-						state: r.releaseLifecycleState ?? "RELEASE_LIFECYCLE_STATE_UNSPECIFIED",
+						state:
+							r.releaseLifecycleState ?? "RELEASE_LIFECYCLE_STATE_UNSPECIFIED",
 						versionCodes: (r.activeArtifacts ?? []).flatMap((a) =>
 							a.versionCode == null ? [] : [String(a.versionCode)],
 						),
@@ -432,15 +481,25 @@ export const PlayClientLive = Layer.effect(
 					});
 					const url = `${base}/${edit.id}/tracks`;
 					const res = yield* authedRequest({ method: "GET", url });
-					const parsed = yield* decodeJson({ store: "google", url, res, schema: TracksResponse });
-					yield* authedRequest({ method: "DELETE", url: `${base}/${edit.id}` }).pipe(Effect.ignore);
+					const parsed = yield* decodeJson({
+						store: "google",
+						url,
+						res,
+						schema: TracksResponse,
+					});
+					yield* authedRequest({
+						method: "DELETE",
+						url: `${base}/${edit.id}`,
+					}).pipe(Effect.ignore);
 					return (parsed.tracks ?? []).map((t): PlayTrack => ({
 						track: t.track,
 						releases: (t.releases ?? []).map((r): PlayTrackRelease => ({
 							...(r.name ? { name: r.name } : {}),
 							...(r.status ? { status: r.status } : {}),
 							versionCodes: r.versionCodes ?? [],
-							...(r.userFraction != null ? { userFraction: r.userFraction } : {}),
+							...(r.userFraction != null
+								? { userFraction: r.userFraction }
+								: {}),
 							...(r.releaseNotes ? { releaseNotes: r.releaseNotes } : {}),
 						})),
 					}));
@@ -464,7 +523,10 @@ export const PlayClientLive = Layer.effect(
 					});
 					yield* ensureOk(trackUrl, putRes);
 					const commitUrl = `${base}/${edit.id}:commit`;
-					const commitRes = yield* authedRequest({ method: "POST", url: commitUrl });
+					const commitRes = yield* authedRequest({
+						method: "POST",
+						url: commitUrl,
+					});
 					yield* ensureOk(commitUrl, commitRes);
 				}),
 
@@ -499,8 +561,16 @@ export const PlayClientLive = Layer.effect(
 					});
 					const url = `${base}/${edit.id}/details`;
 					const res = yield* authedRequest({ method: "GET", url });
-					const details = yield* decodeJson({ store: "google", url, res, schema: Details });
-					yield* authedRequest({ method: "DELETE", url: `${base}/${edit.id}` }).pipe(Effect.ignore);
+					const details = yield* decodeJson({
+						store: "google",
+						url,
+						res,
+						schema: Details,
+					});
+					yield* authedRequest({
+						method: "DELETE",
+						url: `${base}/${edit.id}`,
+					}).pipe(Effect.ignore);
 					return details;
 				}),
 
@@ -519,11 +589,19 @@ export const PlayClientLive = Layer.effect(
 					for (const type of PLAY_IMAGE_TYPES) {
 						const url = `${base}/${edit.id}/listings/${language}/${type}`;
 						const res = yield* authedRequest({ method: "GET", url });
-						const parsed = yield* decodeJson({ store: "google", url, res, schema: ImagesResponse });
+						const parsed = yield* decodeJson({
+							store: "google",
+							url,
+							res,
+							schema: ImagesResponse,
+						});
 						counts.push({ type, count: parsed.images?.length ?? 0 });
 					}
 
-					yield* authedRequest({ method: "DELETE", url: `${base}/${edit.id}` }).pipe(Effect.ignore);
+					yield* authedRequest({
+						method: "DELETE",
+						url: `${base}/${edit.id}`,
+					}).pipe(Effect.ignore);
 					return counts;
 				}),
 
@@ -546,7 +624,12 @@ export const PlayClientLive = Layer.effect(
 							out.push({ language, imageType, images: [] });
 							continue;
 						}
-						const parsed = yield* decodeJson({ store: "google", url, res, schema: ImagesResponse });
+						const parsed = yield* decodeJson({
+							store: "google",
+							url,
+							res,
+							schema: ImagesResponse,
+						});
 						out.push({
 							language,
 							imageType,
@@ -558,7 +641,10 @@ export const PlayClientLive = Layer.effect(
 						});
 					}
 
-					yield* authedRequest({ method: "DELETE", url: `${base}/${edit.id}` }).pipe(Effect.ignore);
+					yield* authedRequest({
+						method: "DELETE",
+						url: `${base}/${edit.id}`,
+					}).pipe(Effect.ignore);
 					return out;
 				}),
 
@@ -576,7 +662,11 @@ export const PlayClientLive = Layer.effect(
 					const trackUrl = `${base}/${edit.id}/tracks/${track}`;
 					const getRes = yield* authedRequest({ method: "GET", url: trackUrl });
 					// Round-trip the raw track so unmodelled release fields survive the PUT.
-					const raw = (yield* expectJson({ store: "google", url: trackUrl, res: getRes })) as {
+					const raw = (yield* expectJson({
+						store: "google",
+						url: trackUrl,
+						res: getRes,
+					})) as {
 						track?: string;
 						releases?: ReadonlyArray<MutableRelease>;
 					};
@@ -590,14 +680,19 @@ export const PlayClientLive = Layer.effect(
 						: drafts.length > 0
 							? drafts
 							: releases.length > 0
-								? [releases.reduce((a, b) => (maxVersionCode(b) > maxVersionCode(a) ? b : a))]
+								? [
+										releases.reduce((a, b) =>
+											maxVersionCode(b) > maxVersionCode(a) ? b : a,
+										),
+									]
 								: [];
 
 					if (targets.length === 0 || notes.length === 0) {
 						// Nothing to attach → abandon the edit, commit nothing.
-						yield* authedRequest({ method: "DELETE", url: `${base}/${edit.id}` }).pipe(
-							Effect.ignore,
-						);
+						yield* authedRequest({
+							method: "DELETE",
+							url: `${base}/${edit.id}`,
+						}).pipe(Effect.ignore);
 						return {
 							applied: 0,
 							track,
@@ -616,7 +711,10 @@ export const PlayClientLive = Layer.effect(
 					yield* ensureOk(trackUrl, putRes);
 
 					const commitUrl = `${base}/${edit.id}:commit`;
-					const commitRes = yield* authedRequest({ method: "POST", url: commitUrl });
+					const commitRes = yield* authedRequest({
+						method: "POST",
+						url: commitUrl,
+					});
 					yield* ensureOk(commitUrl, commitRes);
 
 					return {
@@ -665,7 +763,10 @@ export const PlayClientLive = Layer.effect(
 					}
 
 					const commitUrl = `${base}/${edit.id}:commit`;
-					const commitRes = yield* authedRequest({ method: "POST", url: commitUrl });
+					const commitRes = yield* authedRequest({
+						method: "POST",
+						url: commitUrl,
+					});
 					yield* ensureOk(commitUrl, commitRes);
 
 					return {
@@ -695,7 +796,10 @@ export const PlayClientLive = Layer.effect(
 
 					for (const image of images) {
 						const listingBase = `${base}/${edit.id}/listings/${image.language}/${image.imageType}`;
-						const deleteRes = yield* authedRequest({ method: "DELETE", url: listingBase });
+						const deleteRes = yield* authedRequest({
+							method: "DELETE",
+							url: listingBase,
+						});
 						yield* ensureOk(listingBase, deleteRes);
 
 						for (const file of image.files) {
@@ -724,7 +828,10 @@ export const PlayClientLive = Layer.effect(
 					}
 
 					const commitUrl = `${base}/${edit.id}:commit`;
-					const commitRes = yield* authedRequest({ method: "POST", url: commitUrl });
+					const commitRes = yield* authedRequest({
+						method: "POST",
+						url: commitUrl,
+					});
 					yield* ensureOk(commitUrl, commitRes);
 
 					return { uploaded, committed: true } satisfies PlayImageUploadResult;

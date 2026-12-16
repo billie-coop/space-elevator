@@ -2,9 +2,21 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { Effect, Schedule } from "effect";
-import { AscClient, type AscScreenshot, type AscScreenshotSet } from "../clients/AscClient";
-import { PlayClient, type PlayImage, type PlayImageUploadResult } from "../clients/PlayClient";
-import { type StoreApiError, StoreConfigError, type StoreError } from "../errors";
+import {
+	AscClient,
+	type AscScreenshot,
+	type AscScreenshotSet,
+} from "../clients/AscClient";
+import {
+	PlayClient,
+	type PlayImage,
+	type PlayImageUploadResult,
+} from "../clients/PlayClient";
+import {
+	type StoreApiError,
+	StoreConfigError,
+	type StoreError,
+} from "../errors";
 import { resolveScreenshotFiles, screenshotDir } from "../schema/screenshots";
 import {
 	type AppleStoreConfig,
@@ -79,7 +91,9 @@ export const resolveSources = (args: {
 		for (const locale of args.locales) {
 			// A configured locale may name a family this package doesn't model; say so
 			// rather than silently uploading nothing.
-			for (const configuredFamily of Object.keys(args.configured?.[locale] ?? {})) {
+			for (const configuredFamily of Object.keys(
+				args.configured?.[locale] ?? {},
+			)) {
 				if (!isDeviceFamilyId(configuredFamily)) {
 					return yield* new StoreConfigError({
 						key: `screenshots.${locale}.${configuredFamily}`,
@@ -118,7 +132,9 @@ const hashFiles = (args: {
 }): Effect.Effect<ReadonlyArray<string>, StoreConfigError> =>
 	Effect.forEach(args.files, (file) =>
 		readBytes(file).pipe(
-			Effect.map((bytes) => createHash(args.algorithm).update(bytes).digest("hex")),
+			Effect.map((bytes) =>
+				createHash(args.algorithm).update(bytes).digest("hex"),
+			),
 		),
 	);
 
@@ -148,9 +164,12 @@ export const sameInOrder = (args: {
 	readonly local: ReadonlyArray<string>;
 }): boolean =>
 	args.live.length === args.local.length &&
-	args.live.every((hash, i) => hash?.toLowerCase() === args.local[i]?.toLowerCase());
+	args.live.every(
+		(hash, i) => hash?.toLowerCase() === args.local[i]?.toLowerCase(),
+	);
 
-const statusOf = (matches: boolean): ScreenshotStatus => (matches ? "unchanged" : "upload");
+const statusOf = (matches: boolean): ScreenshotStatus =>
+	matches ? "unchanged" : "upload";
 
 // ---------------------------------------------------------------------------
 // Apple
@@ -176,7 +195,10 @@ export const findEditableVersion = (
 					"Run `space-elevator release` to create the next version first.",
 			});
 		}
-		return { id: editable.id, versionString: editable.attributes.versionString ?? "?" };
+		return {
+			id: editable.id,
+			versionString: editable.attributes.versionString ?? "?",
+		};
 	});
 
 export interface AppleVersionRef {
@@ -224,7 +246,9 @@ export const diffAppleSet = (args: {
 		if (match) claimed.add(match.id);
 		return match?.id;
 	});
-	const remove = args.live.filter((shot) => !claimed.has(shot.id)).map((shot) => shot.id);
+	const remove = args.live
+		.filter((shot) => !claimed.has(shot.id))
+		.map((shot) => shot.id);
 	const unchanged =
 		remove.length === 0 &&
 		keep.length === args.live.length &&
@@ -240,9 +264,9 @@ const isSetBusy = (e: StoreError): e is StoreApiError =>
 	e._tag === "StoreApiError" && e.status === 409 && /reorder/i.test(e.body);
 
 /** Waits out a set that is busy reordering: 15s apart, about 3 minutes in all. */
-export const SET_BUSY_RETRY: Schedule.Schedule<unknown> = Schedule.spaced("15 seconds").pipe(
-	Schedule.upTo({ times: 12 }),
-);
+export const SET_BUSY_RETRY: Schedule.Schedule<unknown> = Schedule.spaced(
+	"15 seconds",
+).pipe(Schedule.upTo({ times: 12 }));
 
 /** Which Apple sets would upload vs stay, read-only, one read per localization. */
 export const planAppleScreenshots = (args: {
@@ -259,11 +283,14 @@ export const planAppleScreenshots = (args: {
 			remove: 0,
 			add: source.files.length,
 		});
-		if (!args.versionId || args.sources.length === 0) return args.sources.map(fresh);
+		if (!args.versionId || args.sources.length === 0)
+			return args.sources.map(fresh);
 
 		const asc = yield* AscClient;
 		const localizations = yield* asc.getVersionLocalizations(args.versionId);
-		const byLocale = new Map(localizations.map((l) => [l.attributes.locale, l.id]));
+		const byLocale = new Map(
+			localizations.map((l) => [l.attributes.locale, l.id]),
+		);
 		const setsOf = setsReader();
 
 		const plans: Array<ScreenshotSetPlan> = [];
@@ -275,7 +302,8 @@ export const planAppleScreenshots = (args: {
 			}
 			const displayType = DEVICE_FAMILIES[source.family].storeType;
 			const sets = yield* setsOf(localizationId);
-			const shots = sets.find((set) => set.displayType === displayType)?.shots ?? [];
+			const shots =
+				sets.find((set) => set.displayType === displayType)?.shots ?? [];
 			const md5s = yield* hashFiles({ files: source.files, algorithm: "md5" });
 			const diff = diffAppleSet({ live: shots, md5s });
 			plans.push({
@@ -324,17 +352,25 @@ export interface AppleUploadResult {
 const syncAppleSet = (args: {
 	readonly setId: string;
 	readonly live: ReadonlyArray<AscScreenshot>;
-	readonly files: ReadonlyArray<{ readonly file: string; readonly bytes: Uint8Array }>;
+	readonly files: ReadonlyArray<{
+		readonly file: string;
+		readonly bytes: Uint8Array;
+	}>;
 	readonly diff: AppleSetDiff;
 	readonly busyRetry: Schedule.Schedule<unknown>;
-}): Effect.Effect<{ readonly removed: number; readonly uploaded: number }, StoreError, AscClient> =>
+}): Effect.Effect<
+	{ readonly removed: number; readonly uploaded: number },
+	StoreError,
+	AscClient
+> =>
 	Effect.gen(function* () {
 		const asc = yield* AscClient;
 		const whileBusy = <A>(effect: Effect.Effect<A, StoreError>) =>
 			Effect.retry(effect, { schedule: args.busyRetry, while: isSetBusy });
 
 		// Deleting first keeps the set under Apple's 10-per-set cap while uploading.
-		for (const id of args.diff.remove) yield* whileBusy(asc.deleteScreenshot(id));
+		for (const id of args.diff.remove)
+			yield* whileBusy(asc.deleteScreenshot(id));
 
 		const order: Array<string> = [];
 		const uploaded: Array<string> = [];
@@ -345,7 +381,11 @@ const syncAppleSet = (args: {
 				continue;
 			}
 			const id = yield* whileBusy(
-				asc.uploadScreenshot({ setId: args.setId, fileName: basename(file), bytes }),
+				asc.uploadScreenshot({
+					setId: args.setId,
+					fileName: basename(file),
+					bytes,
+				}),
 			);
 			uploaded.push(id);
 			order.push(id);
@@ -354,11 +394,15 @@ const syncAppleSet = (args: {
 		// Apple appends uploads after the screenshots it kept, in upload order.
 		const removed = new Set(args.diff.remove);
 		const appleOrder = [
-			...args.live.filter((shot) => !removed.has(shot.id)).map((shot) => shot.id),
+			...args.live
+				.filter((shot) => !removed.has(shot.id))
+				.map((shot) => shot.id),
 			...uploaded,
 		];
 		if (order.length > 1 && order.some((id, i) => id !== appleOrder[i])) {
-			yield* whileBusy(asc.reorderScreenshots({ setId: args.setId, screenshotIds: order }));
+			yield* whileBusy(
+				asc.reorderScreenshots({ setId: args.setId, screenshotIds: order }),
+			);
 		}
 		return { removed: args.diff.remove.length, uploaded: uploaded.length };
 	});
@@ -382,7 +426,9 @@ export const uploadAppleScreenshots = (args: {
 		const busyRetry = args.busyRetry ?? SET_BUSY_RETRY;
 
 		const localizations = yield* asc.getVersionLocalizations(version.id);
-		const byLocale = new Map(localizations.map((l) => [l.attributes.locale, l.id]));
+		const byLocale = new Map(
+			localizations.map((l) => [l.attributes.locale, l.id]),
+		);
 		const setsOf = setsReader();
 
 		const sets: Array<AppleSetResult> = [];
@@ -408,9 +454,15 @@ export const uploadAppleScreenshots = (args: {
 			const files = yield* Effect.forEach(source.files, (file) =>
 				readBytes(file).pipe(Effect.map((bytes) => ({ file, bytes }))),
 			);
-			const md5s = files.map(({ bytes }) => createHash("md5").update(bytes).digest("hex"));
+			const md5s = files.map(({ bytes }) =>
+				createHash("md5").update(bytes).digest("hex"),
+			);
 			const diff = diffAppleSet({ live, md5s });
-			const entry = { locale: source.locale, family: source.family, displayType };
+			const entry = {
+				locale: source.locale,
+				family: source.family,
+				displayType,
+			};
 			if (diff.unchanged) {
 				yield* done({ ...entry, removed: 0, uploaded: 0, skipped: true });
 				continue;
@@ -421,7 +473,13 @@ export const uploadAppleScreenshots = (args: {
 				displayType,
 			});
 			const setId = liveSet?.id ?? (yield* create);
-			const result = yield* syncAppleSet({ setId, live, files, diff, busyRetry }).pipe(
+			const result = yield* syncAppleSet({
+				setId,
+				live,
+				files,
+				diff,
+				busyRetry,
+			}).pipe(
 				// A set left mid-reorder by an interrupted run can stay locked; a new set starts clean.
 				Effect.catchIf(isSetBusy, () =>
 					Effect.gen(function* () {
@@ -434,7 +492,11 @@ export const uploadAppleScreenshots = (args: {
 							diff: diffAppleSet({ live: [], md5s }),
 							busyRetry,
 						});
-						return { removed: live.length, uploaded: fresh.uploaded, recreated: true };
+						return {
+							removed: live.length,
+							uploaded: fresh.uploaded,
+							recreated: true,
+						};
 					}),
 				),
 			);
@@ -455,7 +517,10 @@ export const uploadAppleScreenshots = (args: {
  */
 const playHashes = (
 	images: ReadonlyArray<PlayImage>,
-): { readonly algorithm: "sha1" | "sha256"; readonly live: ReadonlyArray<string | undefined> } =>
+): {
+	readonly algorithm: "sha1" | "sha256";
+	readonly live: ReadonlyArray<string | undefined>;
+} =>
 	images.every((i) => i.sha256)
 		? { algorithm: "sha256", live: images.map((i) => i.sha256) }
 		: { algorithm: "sha1", live: images.map((i) => i.sha1) };
@@ -504,7 +569,10 @@ export interface PlaySetProgress {
 
 export interface PlayImagesUploadOutcome extends PlayImageUploadResult {
 	/** Sets already live with these exact files in this order — not touched. */
-	readonly unchanged: ReadonlyArray<{ readonly language: string; readonly imageType: string }>;
+	readonly unchanged: ReadonlyArray<{
+		readonly language: string;
+		readonly imageType: string;
+	}>;
 }
 
 /** Replace each image set whose live images differ from the local files, in one edit. */
@@ -520,10 +588,12 @@ export const uploadPlayImages = (args: {
 			.filter((p) => p.status === "unchanged")
 			.map((p) => ({ language: p.source.locale, imageType: p.storeType }));
 		if (args.onSet) {
-			for (const u of unchanged) yield* args.onSet({ ...u, count: 0, skipped: true });
+			for (const u of unchanged)
+				yield* args.onSet({ ...u, count: 0, skipped: true });
 		}
 		const changed = plans.filter((p) => p.status === "upload");
-		if (changed.length === 0) return { uploaded: [], committed: false, unchanged };
+		if (changed.length === 0)
+			return { uploaded: [], committed: false, unchanged };
 
 		const images = [];
 		for (const plan of changed) {
@@ -531,7 +601,11 @@ export const uploadPlayImages = (args: {
 			for (const file of plan.source.files) {
 				files.push({ fileName: basename(file), bytes: yield* readBytes(file) });
 			}
-			images.push({ language: plan.source.locale, imageType: plan.storeType, files });
+			images.push({
+				language: plan.source.locale,
+				imageType: plan.storeType,
+				files,
+			});
 		}
 
 		const { onSet } = args;

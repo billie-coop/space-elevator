@@ -32,16 +32,32 @@ export const SUPPORT: ReadonlyArray<Area> = [
 		features: [
 			{ name: "App name", apple: ["yes", "`name`"], play: ["yes", "`title`"] },
 			{ name: "Subtitle", apple: ["yes", "`subtitle`"], play: "none" },
-			{ name: "Short description", apple: "none", play: ["yes", "`shortDescription`"] },
-			{ name: "Description", apple: ["yes", "`description`"], play: ["yes", "`fullDescription`"] },
+			{
+				name: "Short description",
+				apple: "none",
+				play: ["yes", "`shortDescription`"],
+			},
+			{
+				name: "Description",
+				apple: ["yes", "`description`"],
+				play: ["yes", "`fullDescription`"],
+			},
 			{ name: "Keywords", apple: ["yes", "`keywords`"], play: "none" },
-			{ name: "Promotional text", apple: ["yes", "`promotionalText`"], play: "none" },
+			{
+				name: "Promotional text",
+				apple: ["yes", "`promotionalText`"],
+				play: "none",
+			},
 			{
 				name: "What's New / release notes",
 				apple: ["yes", "`whatsNew`, by `release`"],
 				play: ["yes", "`whatsNew`, by `release`"],
 			},
-			{ name: "Website", apple: ["yes", "`marketingUrl`"], play: ["yes", "`contactWebsite`"] },
+			{
+				name: "Website",
+				apple: ["yes", "`marketingUrl`"],
+				play: ["yes", "`contactWebsite`"],
+			},
 			{
 				name: "Support contact",
 				apple: ["yes", "`supportUrl`"],
@@ -52,7 +68,11 @@ export const SUPPORT: ReadonlyArray<Area> = [
 				apple: ["yes", "`privacyPolicyUrl`, `privacyPolicyText`"],
 				play: ["no", "not in Play's API"],
 			},
-			{ name: "Default language", apple: "no", play: ["yes", "`defaultLanguage`"] },
+			{
+				name: "Default language",
+				apple: "no",
+				play: ["yes", "`defaultLanguage`"],
+			},
 			{ name: "Adding a language", apple: "yes", play: "yes" },
 		],
 	},
@@ -67,13 +87,21 @@ export const SUPPORT: ReadonlyArray<Area> = [
 			},
 			{ name: "Copyright", apple: ["yes", "`copyright`"], play: "none" },
 			{ name: "Price", apple: ["yes", "`price`"], play: "no" },
-			{ name: "Availability (countries)", apple: ["yes", "`availability`"], play: "no" },
+			{
+				name: "Availability (countries)",
+				apple: ["yes", "`availability`"],
+				play: "no",
+			},
 			{
 				name: "Age rating / content rating",
 				apple: ["yes", "`ageRating`"],
 				play: ["no", "questionnaire in Play Console"],
 			},
-			{ name: "Content rights", apple: ["yes", "`contentRights`"], play: "none" },
+			{
+				name: "Content rights",
+				apple: ["yes", "`contentRights`"],
+				play: "none",
+			},
 			{ name: "App Privacy / Data safety", apple: "no", play: "no" },
 		],
 	},
@@ -91,16 +119,36 @@ export const SUPPORT: ReadonlyArray<Area> = [
 				apple: ["yes", 'iPad 13", 12.9"'],
 				play: ["yes", '7" and 10" tablet'],
 			},
-			{ name: "Watch screenshots", apple: ["yes", "Apple Watch"], play: ["no", "Wear OS"] },
+			{
+				name: "Watch screenshots",
+				apple: ["yes", "Apple Watch"],
+				play: ["no", "Wear OS"],
+			},
 			{ name: "TV screenshots", apple: "no", play: "no" },
 			{ name: "Mac and Vision Pro screenshots", apple: "no", play: "none" },
 			{ name: "Chromebook screenshots", apple: "none", play: "no" },
-			{ name: "Preview video", apple: ["no", "app previews"], play: ["yes", "`video` (YouTube)"] },
-			{ name: "Feature graphic", apple: "none", play: ["yes", "`feature-graphic` folder"] },
+			{
+				name: "Preview video",
+				apple: ["no", "app previews"],
+				play: ["yes", "`video` (YouTube)"],
+			},
+			{
+				name: "Feature graphic",
+				apple: "none",
+				play: ["yes", "`feature-graphic` folder"],
+			},
 			{ name: "App icon", apple: ["none", "comes from the build"], play: "no" },
 			{ name: "TV banner", apple: "none", play: "no" },
-			{ name: "Custom product pages / custom store listings", apple: "no", play: "no" },
-			{ name: "Product page optimization / store listing experiments", apple: "no", play: "no" },
+			{
+				name: "Custom product pages / custom store listings",
+				apple: "no",
+				play: "no",
+			},
+			{
+				name: "Product page optimization / store listing experiments",
+				apple: "no",
+				play: "no",
+			},
 			{ name: "In-App Events / promotional content", apple: "no", play: "no" },
 		],
 	},
@@ -108,7 +156,11 @@ export const SUPPORT: ReadonlyArray<Area> = [
 		title: "App Review",
 		features: [
 			{ name: "Review notes", apple: ["yes", "`review.notes`"], play: "none" },
-			{ name: "Review contact", apple: ["yes", "`review.contact*`"], play: "none" },
+			{
+				name: "Review contact",
+				apple: ["yes", "`review.contact*`"],
+				play: "none",
+			},
 			{
 				name: "Demo account / app access",
 				apple: ["yes", "`review.demoAccount*`"],
@@ -177,7 +229,11 @@ export const SUPPORT: ReadonlyArray<Area> = [
 				apple: ["yes", "`reviews`"],
 				play: ["yes", "`reviews`; older ones from report files"],
 			},
-			{ name: "Reply to a review", apple: ["yes", "`reply`"], play: ["yes", "`reply`"] },
+			{
+				name: "Reply to a review",
+				apple: ["yes", "`reply`"],
+				play: ["yes", "`reply`"],
+			},
 			{
 				name: "Average of all ratings",
 				apple: ["no", "not in Apple's API"],
@@ -199,7 +255,9 @@ export const SUPPORT: ReadonlyArray<Area> = [
 const SYMBOL: Record<Mark, string> = { yes: "✅", no: "❌", none: "—" };
 
 const cell = (c: Cell): string =>
-	typeof c === "string" ? SYMBOL[c] : `${SYMBOL[c[0]]} ${c[1]}`.replace(/\|/g, "\\|");
+	typeof c === "string"
+		? SYMBOL[c]
+		: `${SYMBOL[c[0]]} ${c[1]}`.replace(/\|/g, "\\|");
 
 /** The chart as Markdown, with each area under a heading of `level`. */
 export const renderSupportChart = (level: 2 | 3): string => {
@@ -213,7 +271,9 @@ export const renderSupportChart = (level: 2 | 3): string => {
 			[
 				"| Feature | App Store | Google Play |",
 				"| --- | --- | --- |",
-				...area.features.map((f) => `| ${f.name} | ${cell(f.apple)} | ${cell(f.play)} |`),
+				...area.features.map(
+					(f) => `| ${f.name} | ${cell(f.apple)} | ${cell(f.play)} |`,
+				),
 			].join("\n"),
 		].join("\n\n"),
 	);
@@ -228,7 +288,8 @@ export const SUPPORT_END = "<!-- support-chart:end -->";
 export const withSupportChart = (text: string, chart: string): string => {
 	const start = text.indexOf(SUPPORT_START);
 	const end = text.indexOf(SUPPORT_END);
-	if (start < 0 || end < start) throw new Error("support chart markers not found");
+	if (start < 0 || end < start)
+		throw new Error("support chart markers not found");
 	return `${text.slice(0, start + SUPPORT_START.length)}\n\n${chart}\n\n${text.slice(end)}`;
 };
 
@@ -242,7 +303,10 @@ export const readSupportChart = (text: string): string | undefined => {
 };
 
 /** Where each copy of the chart goes, from the repo root, with its heading level. */
-export const SUPPORT_TARGETS: ReadonlyArray<{ readonly path: string; readonly level: 2 | 3 }> = [
+export const SUPPORT_TARGETS: ReadonlyArray<{
+	readonly path: string;
+	readonly level: 2 | 3;
+}> = [
 	{ path: "packages/space-elevator/README.md", level: 3 },
 	{ path: "apps/website/src/docs/support.md", level: 2 },
 ];

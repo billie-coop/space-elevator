@@ -37,7 +37,11 @@ export class StoreApiError extends Data.TaggedError("StoreApiError")<{
 	readonly body: string;
 }> {}
 
-export type StoreError = StoreConfigError | AuthError | HttpError | StoreApiError;
+export type StoreError =
+	| StoreConfigError
+	| AuthError
+	| HttpError
+	| StoreApiError;
 
 /** One what's-new note that names a version other than the one being shipped. */
 export interface WhatsNewMismatch {
@@ -50,7 +54,9 @@ export interface WhatsNewMismatch {
  * A what's-new note names a different version than the app — stale release
  * notes from the last release. Raised before any store is touched.
  */
-export class WhatsNewVersionMismatch extends Data.TaggedError("WhatsNewVersionMismatch")<{
+export class WhatsNewVersionMismatch extends Data.TaggedError(
+	"WhatsNewVersionMismatch",
+)<{
 	readonly expected: string;
 	readonly mismatches: ReadonlyArray<WhatsNewMismatch>;
 	readonly message: string;

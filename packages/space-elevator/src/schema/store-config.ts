@@ -13,7 +13,11 @@ import { Schema } from "effect";
  */
 
 const bounded = (max: number, label: string) =>
-	Schema.String.check(Schema.isMaxLength(max, { message: `${label} must be ≤ ${max} characters` }));
+	Schema.String.check(
+		Schema.isMaxLength(max, {
+			message: `${label} must be ≤ ${max} characters`,
+		}),
+	);
 
 // ---------------------------------------------------------------------------
 // Per-locale text metadata
@@ -50,7 +54,13 @@ export type AppleReviewDetail = Schema.Schema.Type<typeof AppleReviewDetail>;
 
 /** How often content appears, per the age-rating questionnaire. The *_OR_MILD pair is Apple's older wording. */
 const AgeLevel = Schema.optional(
-	Schema.Literals(["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"]),
+	Schema.Literals([
+		"NONE",
+		"INFREQUENT",
+		"FREQUENT",
+		"INFREQUENT_OR_MILD",
+		"FREQUENT_OR_INTENSE",
+	]),
 );
 const AgeYesNo = Schema.optional(Schema.Boolean);
 
@@ -102,7 +112,10 @@ export type ApplePrice = Schema.Schema.Type<typeof ApplePrice>;
 /** Where the app is sold. */
 export const AppleAvailability = Schema.Struct({
 	/** `all`, or the territory codes to sell in (every other one is off). */
-	territories: Schema.Union([Schema.Literal("all"), Schema.Array(Schema.String)]),
+	territories: Schema.Union([
+		Schema.Literal("all"),
+		Schema.Array(Schema.String),
+	]),
 	/** Whether territories Apple adds later start selling the app. */
 	availableInNewTerritories: Schema.Boolean,
 });
@@ -162,13 +175,18 @@ export const AppleStoreConfig = Schema.Struct({
 	 */
 	versionFile: Schema.optional(
 		Schema.String.check(
-			Schema.isEndingWith(".zig.zon", { message: "versionFile must be a .zig.zon file" }),
+			Schema.isEndingWith(".zig.zon", {
+				message: "versionFile must be a .zig.zon file",
+			}),
 		),
 	),
 	review: Schema.optional(AppleReviewDetail),
 	/** Whether the app shows third-party content; `USES_THIRD_PARTY_CONTENT` also confirms the rights to it. */
 	contentRights: Schema.optional(
-		Schema.Literals(["USES_THIRD_PARTY_CONTENT", "DOES_NOT_USE_THIRD_PARTY_CONTENT"]),
+		Schema.Literals([
+			"USES_THIRD_PARTY_CONTENT",
+			"DOES_NOT_USE_THIRD_PARTY_CONTENT",
+		]),
 	),
 	price: Schema.optional(ApplePrice),
 	availability: Schema.optional(AppleAvailability),

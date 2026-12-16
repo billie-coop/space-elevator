@@ -41,11 +41,18 @@ const mapConfigError = (key: string) => (cause: Config.ConfigError) =>
 		message: `missing or invalid configuration for ${key}: ${String(cause)}`,
 	});
 
-export const loadAppleCredentials: Effect.Effect<AppleCredentials, StoreConfigError> =
-	appleConfig.pipe(Effect.mapError(mapConfigError("APP_STORE_CONNECT_*")));
+export const loadAppleCredentials: Effect.Effect<
+	AppleCredentials,
+	StoreConfigError
+> = appleConfig.pipe(Effect.mapError(mapConfigError("APP_STORE_CONNECT_*")));
 
-export const loadGoogleCredentials: Effect.Effect<GoogleCredentials, StoreConfigError> =
-	googleConfig.pipe(Effect.mapError(mapConfigError("GOOGLE_SERVICE_ACCOUNT_*")));
+export const loadGoogleCredentials: Effect.Effect<
+	GoogleCredentials,
+	StoreConfigError
+> = googleConfig.pipe(
+	Effect.mapError(mapConfigError("GOOGLE_SERVICE_ACCOUNT_*")),
+);
 
 /** Normalize a PEM that may have `\n`-escaped newlines (common in env vars). */
-export const normalizePem = (pem: string): string => pem.replace(/\\n/g, "\n").trim();
+export const normalizePem = (pem: string): string =>
+	pem.replace(/\\n/g, "\n").trim();

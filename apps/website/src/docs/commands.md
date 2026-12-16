@@ -192,7 +192,10 @@ With `--apple-id` or `--package`, the app folder isn't read, so a script can rea
 		"status": "failed",
 		"error": { "tag": "StoreApiError", "status": 404, "message": "HTTP 404" }
 	},
-	"playHistory": { "status": "skipped", "reason": "report files not requested" },
+	"playHistory": {
+		"status": "skipped",
+		"reason": "report files not requested"
+	},
 	"reviews": [
 		{
 			"store": "apple",

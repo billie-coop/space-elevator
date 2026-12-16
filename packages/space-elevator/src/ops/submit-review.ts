@@ -1,6 +1,14 @@
 import { Effect } from "effect";
-import { type AscBuildDetail, AscClient, type AscReviewSubmission } from "../clients/AscClient";
-import { PlayClient, type PlayReleaseNote, type PlayTrackRelease } from "../clients/PlayClient";
+import {
+	type AscBuildDetail,
+	AscClient,
+	type AscReviewSubmission,
+} from "../clients/AscClient";
+import {
+	PlayClient,
+	type PlayReleaseNote,
+	type PlayTrackRelease,
+} from "../clients/PlayClient";
 import { NotReadyForReview, type StoreError } from "../errors";
 import { appleConfigPath, playConfigPath } from "../schema/load";
 import type { AppleStoreConfig, PlayStoreConfig } from "../schema/store-config";
@@ -25,7 +33,10 @@ import { DEFAULT_PLAY_TRACK, matchPlayRelease } from "./release-state";
  */
 
 /** App Store version states from which a version can be submitted. */
-export const APPLE_SUBMITTABLE_STATES = [...ASC_EDITABLE_STATES, "READY_FOR_REVIEW"];
+export const APPLE_SUBMITTABLE_STATES = [
+	...ASC_EDITABLE_STATES,
+	"READY_FOR_REVIEW",
+];
 
 /** States of an earlier version that mean the app is already on the store, so this one is an update. */
 const APPLE_SHIPPED_STATES = [
@@ -60,7 +71,8 @@ const stateOf = (v: {
 		readonly appVersionState?: string | null;
 		readonly appStoreState?: string | null;
 	};
-}): string => v.attributes.appVersionState ?? v.attributes.appStoreState ?? "UNKNOWN";
+}): string =>
+	v.attributes.appVersionState ?? v.attributes.appStoreState ?? "UNKNOWN";
 
 /** Where the App Store version stands with review, and what a submit would do. Read-only. */
 export const planAppleSubmitReview = (input: {
@@ -75,7 +87,9 @@ export const planAppleSubmitReview = (input: {
 		const versions = (yield* asc.getAppStoreVersions(appId)).filter(
 			(v) => (v.attributes.platform ?? "IOS") === "IOS",
 		);
-		const version = versions.find((v) => v.attributes.versionString === versionString);
+		const version = versions.find(
+			(v) => v.attributes.versionString === versionString,
+		);
 		if (!version) {
 			return {
 				appId,
@@ -102,7 +116,9 @@ export const planAppleSubmitReview = (input: {
 				alreadySubmitted: true,
 				problems:
 					state === "WAITING_FOR_EXPORT_COMPLIANCE"
-						? ["the build's export compliance isn't answered: answer it in App Store Connect"]
+						? [
+								"the build's export compliance isn't answered: answer it in App Store Connect",
+							]
 						: [],
 				whatsNewLocales: [],
 			};
@@ -113,11 +129,15 @@ export const planAppleSubmitReview = (input: {
 		const buildId = yield* asc.getVersionBuildId(version.id);
 		const build = buildId ? yield* asc.getBuild(buildId) : undefined;
 		if (!build) {
-			problems.push(`no build attached to ${versionString}: run \`space-elevator ship\``);
+			problems.push(
+				`no build attached to ${versionString}: run \`space-elevator ship\``,
+			);
 		} else {
 			const number = `#${build.buildNumber ?? build.id}`;
 			if (build.processingState !== "VALID") {
-				problems.push(`build ${number} is ${build.processingState ?? "not processed"}, not VALID`);
+				problems.push(
+					`build ${number} is ${build.processingState ?? "not processed"}, not VALID`,
+				);
 			}
 			if (build.usesNonExemptEncryption === undefined) {
 				problems.push(
@@ -138,9 +158,12 @@ export const planAppleSubmitReview = (input: {
 		if (isUpdate) {
 			for (const loc of localizations) {
 				const live = loc.attributes.whatsNew?.trim() ?? "";
-				const local = input.ios.locales[loc.attributes.locale]?.whatsNew?.trim();
+				const local =
+					input.ios.locales[loc.attributes.locale]?.whatsNew?.trim();
 				if (!live) {
-					problems.push(`no What's New for ${loc.attributes.locale} on App Store Connect`);
+					problems.push(
+						`no What's New for ${loc.attributes.locale} on App Store Connect`,
+					);
 				} else if (local !== undefined && local !== live) {
 					problems.push(
 						`What's New for ${loc.attributes.locale} on App Store Connect differs from ` +
@@ -152,12 +175,19 @@ export const planAppleSubmitReview = (input: {
 
 		const open = yield* asc.listOpenReviewSubmissions(appId);
 		const holding = open.find((s) => s.appStoreVersionIds.includes(version.id));
-		if (holding && holding.state !== "READY_FOR_REVIEW" && holding.state !== "UNRESOLVED_ISSUES") {
+		if (
+			holding &&
+			holding.state !== "READY_FOR_REVIEW" &&
+			holding.state !== "UNRESOLVED_ISSUES"
+		) {
 			return { ...base, alreadySubmitted: true, problems: [], whatsNewLocales };
 		}
 		const reusable =
 			holding ??
-			open.find((s) => s.state === "READY_FOR_REVIEW" || s.state === "UNRESOLVED_ISSUES");
+			open.find(
+				(s) =>
+					s.state === "READY_FOR_REVIEW" || s.state === "UNRESOLVED_ISSUES",
+			);
 		const busy = open.find((s) => s !== reusable);
 		if (!reusable && busy) {
 			problems.push(
@@ -204,7 +234,11 @@ const notReady = (
  */
 export const submitAppleForReview = (
 	plan: AppleSubmitPlan,
-): Effect.Effect<AppleSubmitResult | undefined, StoreError | NotReadyForReview, AscClient> =>
+): Effect.Effect<
+	AppleSubmitResult | undefined,
+	StoreError | NotReadyForReview,
+	AscClient
+> =>
 	Effect.gen(function* () {
 		if (plan.problems.length > 0)
 			return yield* notReady("apple", plan.versionString, plan.problems);
@@ -217,7 +251,8 @@ export const submitAppleForReview = (
 				attributes: { releaseType: "MANUAL" },
 			});
 		}
-		const submission = plan.submission ?? (yield* asc.createReviewSubmission(plan.appId));
+		const submission =
+			plan.submission ?? (yield* asc.createReviewSubmission(plan.appId));
 		if (!submission.appStoreVersionIds.includes(plan.versionId)) {
 			yield* asc.addReviewSubmissionItem({
 				reviewSubmissionId: submission.id,
@@ -294,7 +329,9 @@ export const planPlaySubmitReview = (input: {
 		if (onTrack && PLAY_SUBMITTED_STATES.includes(onTrack.state)) {
 			return {
 				...base,
-				...(onTrack.versionCodes[0] ? { versionCode: onTrack.versionCodes[0] } : {}),
+				...(onTrack.versionCodes[0]
+					? { versionCode: onTrack.versionCodes[0] }
+					: {}),
 				alreadySubmitted: true,
 				state: onTrack.state,
 				problems: [],
@@ -323,7 +360,9 @@ export const planPlaySubmitReview = (input: {
 		const source = candidates.find((c) => c.lifecycle === found);
 		const versionCode =
 			input.versionCode ??
-			source?.release.versionCodes.reduce((a, b) => (Number(b) > Number(a) ? b : a));
+			source?.release.versionCodes.reduce((a, b) =>
+				Number(b) > Number(a) ? b : a,
+			);
 
 		const problems: Array<string> = [];
 		if (!source || !versionCode) {
@@ -334,8 +373,10 @@ export const planPlaySubmitReview = (input: {
 			);
 		}
 
-		const releaseNotes: Array<PlayReleaseNote> = Object.entries(android.locales).flatMap(
-			([language, l]) => (l.whatsNew?.trim() ? [{ language, text: l.whatsNew }] : []),
+		const releaseNotes: Array<PlayReleaseNote> = Object.entries(
+			android.locales,
+		).flatMap(([language, l]) =>
+			l.whatsNew?.trim() ? [{ language, text: l.whatsNew }] : [],
 		);
 		if (releaseNotes.length === 0) {
 			problems.push(`no What's New in ${playConfigPath(input.appDir)}`);

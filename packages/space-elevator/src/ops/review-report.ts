@@ -94,7 +94,10 @@ const settle = <E, R>(
 	effect.pipe(
 		Effect.map((reviews): ReviewSource => ({ status: "ok", reviews })),
 		Effect.catch((error) =>
-			Effect.succeed<ReviewSource>({ status: "failed", error: describeSourceError(error) }),
+			Effect.succeed<ReviewSource>({
+				status: "failed",
+				error: describeSourceError(error),
+			}),
 		),
 	);
 
@@ -190,7 +193,9 @@ export const listAppleApps: Effect.Effect<
 	const apps = yield* (yield* AscClient).listApps;
 	return apps.flatMap((app): Array<AppleAppSummary> => {
 		const bundleId = app.attributes.bundleId;
-		return bundleId ? [{ appleId: app.id, bundleId, name: app.attributes.name ?? bundleId }] : [];
+		return bundleId
+			? [{ appleId: app.id, bundleId, name: app.attributes.name ?? bundleId }]
+			: [];
 	});
 });
 
@@ -204,9 +209,13 @@ export interface ReviewReply {
 }
 
 /** Check a reply before anything is sent: not empty, and within Google Play's length. */
-export const validateReviewReply = (reply: ReviewReply): Effect.Effect<void, StoreConfigError> => {
+export const validateReviewReply = (
+	reply: ReviewReply,
+): Effect.Effect<void, StoreConfigError> => {
 	if (!reply.text.trim()) {
-		return Effect.fail(new StoreConfigError({ key: "text", message: "the reply is empty" }));
+		return Effect.fail(
+			new StoreConfigError({ key: "text", message: "the reply is empty" }),
+		);
 	}
 	if (reply.store === "google" && !reply.packageName) {
 		return Effect.fail(

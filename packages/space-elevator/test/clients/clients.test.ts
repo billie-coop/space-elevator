@@ -3,7 +3,11 @@ import { ConfigProvider, Effect, Layer } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { AppleAuthLive } from "../../src/auth/AppleAuth";
 import { GoogleAuthLive } from "../../src/auth/GoogleAuth";
-import { HttpClientTest, type HttpRequest, type HttpResponse } from "../../src/http/HttpClient";
+import {
+	HttpClientTest,
+	type HttpRequest,
+	type HttpResponse,
+} from "../../src/http/HttpClient";
 import { AscClient, AscClientLive } from "../../src/clients/AscClient";
 import { PlayClient, PlayClientLive } from "../../src/clients/PlayClient";
 
@@ -39,13 +43,22 @@ const fakeBackend = (req: HttpRequest): HttpResponse => {
 
 	// Google OAuth token exchange.
 	if (url.includes("oauth2.googleapis.com/token")) {
-		return json(200, { access_token: "ya29.fake-token", expires_in: 3600, token_type: "Bearer" });
+		return json(200, {
+			access_token: "ya29.fake-token",
+			expires_in: 3600,
+			token_type: "Bearer",
+		});
 	}
 
 	// App Store Connect.
 	if (url.endsWith("/v1/apps")) {
 		return json(200, {
-			data: [{ id: "app-1", attributes: { name: "Example App", bundleId: "com.example.app" } }],
+			data: [
+				{
+					id: "app-1",
+					attributes: { name: "Example App", bundleId: "com.example.app" },
+				},
+			],
 		});
 	}
 	if (url.includes("/appStoreVersionLocalizations")) {
@@ -53,7 +66,11 @@ const fakeBackend = (req: HttpRequest): HttpResponse => {
 			data: [
 				{
 					id: "loc-en",
-					attributes: { locale: "en-US", description: "A small example app", keywords: "example" },
+					attributes: {
+						locale: "en-US",
+						description: "A small example app",
+						keywords: "example",
+					},
 				},
 				{ id: "loc-de", attributes: { locale: "de-DE", description: null } },
 			],
@@ -67,7 +84,11 @@ const fakeBackend = (req: HttpRequest): HttpResponse => {
 	if (url.endsWith("/listings") && method === "GET") {
 		return json(200, {
 			listings: [
-				{ language: "en-US", title: "Example App", shortDescription: "A small example app" },
+				{
+					language: "en-US",
+					title: "Example App",
+					shortDescription: "A small example app",
+				},
 			],
 		});
 	}
@@ -83,7 +104,9 @@ const TestLayer = Layer.mergeAll(AscClientLive, PlayClientLive).pipe(
 	Layer.provideMerge(HttpClientTest(fakeBackend)),
 );
 
-const run = <A, E>(program: Effect.Effect<A, E, AscClient | PlayClient>): Promise<A> =>
+const run = <A, E>(
+	program: Effect.Effect<A, E, AscClient | PlayClient>,
+): Promise<A> =>
 	Effect.runPromise(
 		program.pipe(
 			Effect.provide(TestLayer),
@@ -112,7 +135,9 @@ describe("AscClient (offline, mocked transport)", () => {
 	});
 
 	it("maps a non-2xx response to a StoreApiError", async () => {
-		const failing = HttpClientTest(() => json(401, { errors: [{ status: "401" }] }));
+		const failing = HttpClientTest(() =>
+			json(401, { errors: [{ status: "401" }] }),
+		);
 		const layer = AscClientLive.pipe(
 			Layer.provideMerge(AppleAuthLive),
 			Layer.provideMerge(failing),
@@ -150,13 +175,16 @@ describe("review replies (offline, mocked transport)", () => {
 			Layer.provideMerge(Layer.merge(AppleAuthLive, GoogleAuthLive)),
 			Layer.provideMerge(
 				HttpClientTest((req) => {
-					if (req.url.includes("oauth2.googleapis.com/token")) return fakeBackend(req);
+					if (req.url.includes("oauth2.googleapis.com/token"))
+						return fakeBackend(req);
 					sent.push(req);
 					return json(req.url.includes("appstoreconnect") ? 201 : 200, {});
 				}),
 			),
 		);
-		const runWith = <A, E>(program: Effect.Effect<A, E, AscClient | PlayClient>) =>
+		const runWith = <A, E>(
+			program: Effect.Effect<A, E, AscClient | PlayClient>,
+		) =>
 			Effect.runPromise(
 				program.pipe(
 					Effect.provide(layer),
@@ -170,17 +198,24 @@ describe("review replies (offline, mocked transport)", () => {
 		const { sent, runWith } = capture();
 		await runWith(
 			Effect.gen(function* () {
-				yield* (yield* AscClient).respondToReview({ reviewId: "rev-1", body: "Thanks!" });
+				yield* (yield* AscClient).respondToReview({
+					reviewId: "rev-1",
+					body: "Thanks!",
+				});
 			}),
 		);
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.method).toBe("POST");
-		expect(sent[0]?.url).toBe("https://api.appstoreconnect.apple.com/v1/customerReviewResponses");
+		expect(sent[0]?.url).toBe(
+			"https://api.appstoreconnect.apple.com/v1/customerReviewResponses",
+		);
 		expect(JSON.parse(String(sent[0]?.body))).toEqual({
 			data: {
 				type: "customerReviewResponses",
 				attributes: { responseBody: "Thanks!" },
-				relationships: { review: { data: { type: "customerReviews", id: "rev-1" } } },
+				relationships: {
+					review: { data: { type: "customerReviews", id: "rev-1" } },
+				},
 			},
 		});
 	});
@@ -198,7 +233,9 @@ describe("review replies (offline, mocked transport)", () => {
 		);
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.method).toBe("POST");
-		expect(sent[0]?.url).toMatch(/\/applications\/com\.example\.app\/reviews\/gp%3Aabc:reply$/);
+		expect(sent[0]?.url).toMatch(
+			/\/applications\/com\.example\.app\/reviews\/gp%3Aabc:reply$/,
+		);
 		expect(JSON.parse(String(sent[0]?.body))).toEqual({ replyText: "Thanks!" });
 	});
 });

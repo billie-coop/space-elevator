@@ -20,7 +20,8 @@
 			(() => {
 				let theme = "dark";
 				try {
-					if (localStorage.getItem("billie-coop-theme") === "light") theme = "light";
+					if (localStorage.getItem("billie-coop-theme") === "light")
+						theme = "light";
 				} catch {
 					// Storage can be unavailable; dark remains the default.
 				}

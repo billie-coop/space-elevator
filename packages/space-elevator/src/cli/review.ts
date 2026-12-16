@@ -41,7 +41,9 @@ export const DEFAULT_LIVE_WAIT_MINUTES = 60;
 const LIVE_POLL_INTERVAL = Duration.seconds(30);
 
 const appDirArg = Argument.String("app-dir").pipe(
-	Argument.withDescription("The app folder that holds stores/ (default: the current folder)"),
+	Argument.withDescription(
+		"The app folder that holds stores/ (default: the current folder)",
+	),
 	Argument.withDefault("."),
 );
 const dryRunFlag = Flag.Boolean("dry-run").pipe(
@@ -64,7 +66,9 @@ const storesFor = (ws: StoreWorkspace, platform: Platform | undefined) => ({
 });
 
 const skipped = (platform: Platform | undefined, other: Platform): string =>
-	platform === other ? `skipped (--platform=${other})` : "creds or config absent";
+	platform === other
+		? `skipped (--platform=${other})`
+		: "creds or config absent";
 
 const readVersions = (appDir: string, ws: StoreWorkspace) =>
 	Effect.gen(function* () {
@@ -73,7 +77,9 @@ const readVersions = (appDir: string, ws: StoreWorkspace) =>
 			ios: ws.ios,
 			override: process.env.RELEASE_VERSION,
 		});
-		const versionCode = ws.android ? yield* readExpoAndroidVersionCode(appDir) : undefined;
+		const versionCode = ws.android
+			? yield* readExpoAndroidVersionCode(appDir)
+			: undefined;
 		return { versionString, versionCode };
 	});
 
@@ -82,7 +88,9 @@ const readVersions = (appDir: string, ws: StoreWorkspace) =>
 // ---------------------------------------------------------------------------
 
 const printApplePlan = (p: AppleSubmitPlan): void => {
-	console.log(`\n🍎 App Store version ${p.versionString}${p.state ? ` (${p.state})` : ""}`);
+	console.log(
+		`\n🍎 App Store version ${p.versionString}${p.state ? ` (${p.state})` : ""}`,
+	);
 	if (p.alreadySubmitted && p.problems.length === 0) {
 		console.log("   already sent to review: nothing to send");
 		return;
@@ -90,7 +98,9 @@ const printApplePlan = (p: AppleSubmitPlan): void => {
 	if (p.build) {
 		console.log(
 			`   build: #${p.build.buildNumber ?? p.build.id} ${p.build.processingState ?? "?"}, export compliance ${
-				p.build.usesNonExemptEncryption === undefined ? "not answered" : "answered"
+				p.build.usesNonExemptEncryption === undefined
+					? "not answered"
+					: "answered"
 			}`,
 		);
 	}
@@ -117,7 +127,9 @@ const printPlayPlan = (p: PlaySubmitPlan): void => {
 		`\n🤖 Play ${p.versionString}${p.versionCode ? ` (versionCode ${p.versionCode})` : ""}`,
 	);
 	if (p.alreadySubmitted) {
-		console.log(`   already on ${p.track} and sent to review (${p.state ?? "?"}): nothing to send`);
+		console.log(
+			`   already on ${p.track} and sent to review (${p.state ?? "?"}): nothing to send`,
+		);
 		return;
 	}
 	if (p.release) {
@@ -149,13 +161,27 @@ const submitReviewProgram = (options: {
 		const platform = Option.getOrUndefined(options.platform);
 		const rollout = Option.getOrUndefined(options.rollout);
 		const ws = yield* loadStoreWorkspace(options.appDir);
-		const { versionString, versionCode } = yield* readVersions(options.appDir, ws);
+		const { versionString, versionCode } = yield* readVersions(
+			options.appDir,
+			ws,
+		);
 		const { ios, android } = storesFor(ws, platform);
-		console.log(`\n========== SUBMIT FOR REVIEW — v${versionString} ==========`);
-		yield* checkWhatsNewVersions({ appDir: options.appDir, versionString, ios, android });
+		console.log(
+			`\n========== SUBMIT FOR REVIEW — v${versionString} ==========`,
+		);
+		yield* checkWhatsNewVersions({
+			appDir: options.appDir,
+			versionString,
+			ios,
+			android,
+		});
 
 		const apple = ios
-			? yield* planAppleSubmitReview({ appDir: options.appDir, ios, versionString })
+			? yield* planAppleSubmitReview({
+					appDir: options.appDir,
+					ios,
+					versionString,
+				})
 			: undefined;
 		const play = android
 			? yield* planPlaySubmitReview({
@@ -179,10 +205,22 @@ const submitReviewProgram = (options: {
 		// Refuse before asking: nothing is sent unless every store asked about is ready.
 		const notReady = [
 			...(apple?.problems.length
-				? [{ store: "apple" as const, name: "App Store", problems: apple.problems }]
+				? [
+						{
+							store: "apple" as const,
+							name: "App Store",
+							problems: apple.problems,
+						},
+					]
 				: []),
 			...(play?.problems.length
-				? [{ store: "google" as const, name: "Google Play", problems: play.problems }]
+				? [
+						{
+							store: "google" as const,
+							name: "Google Play",
+							problems: play.problems,
+						},
+					]
 				: []),
 		];
 		const first = notReady[0];
@@ -231,7 +269,9 @@ const submitReviewProgram = (options: {
 			}
 		}
 		if (play && (yield* submitPlayForReview(play))) {
-			console.log(`\n🤖 ${play.versionCode} on ${play.track}, committed: sent to review`);
+			console.log(
+				`\n🤖 ${play.versionCode} on ${play.track}, committed: sent to review`,
+			);
 		}
 		console.log(
 			"\n✅ Next: `space-elevator status` to follow review, then `space-elevator go-live` once approved.",
@@ -246,14 +286,18 @@ const describeApple = (s: AppleReleaseState): string =>
 	[
 		describeReleaseState(s),
 		...(s.releaseType ? [`release ${s.releaseType}`] : []),
-		...(s.phasedRelease ? [`phased release ${s.phasedRelease.state ?? "?"}`] : []),
+		...(s.phasedRelease
+			? [`phased release ${s.phasedRelease.state ?? "?"}`]
+			: []),
 	].join(", ");
 
 const describePlay = (s: PlayReleaseState): string =>
 	s.status === "missing"
 		? `no release for this version on ${s.track}`
 		: `${describeReleaseState(s)} on ${s.track}${
-				s.release?.versionCodes.length ? `, versionCode ${s.release.versionCodes.join(", ")}` : ""
+				s.release?.versionCodes.length
+					? `, versionCode ${s.release.versionCodes.join(", ")}`
+					: ""
 			}`;
 
 const statusProgram = (options: {
@@ -264,9 +308,14 @@ const statusProgram = (options: {
 	Effect.gen(function* () {
 		const platform = Option.getOrUndefined(options.platform);
 		const ws = yield* loadStoreWorkspace(options.appDir);
-		const { versionString, versionCode } = yield* readVersions(options.appDir, ws);
+		const { versionString, versionCode } = yield* readVersions(
+			options.appDir,
+			ws,
+		);
 		const { ios, android } = storesFor(ws, platform);
-		const apple = ios ? yield* readAppleReleaseState({ ios, versionString }) : undefined;
+		const apple = ios
+			? yield* readAppleReleaseState({ ios, versionString })
+			: undefined;
 		const play = android
 			? yield* readPlayReleaseState({
 					android,
@@ -278,7 +327,11 @@ const statusProgram = (options: {
 		if (options.json) {
 			console.log(
 				JSON.stringify(
-					{ versionString, ...(apple ? { apple } : {}), ...(play ? { play } : {}) },
+					{
+						versionString,
+						...(apple ? { apple } : {}),
+						...(play ? { play } : {}),
+					},
 					null,
 					2,
 				),
@@ -289,7 +342,9 @@ const statusProgram = (options: {
 		console.log(
 			`🍎 App Store:   ${apple ? describeApple(apple) : `⏭️  ${skipped(platform, "android")}`}`,
 		);
-		console.log(`🤖 Google Play: ${play ? describePlay(play) : `⏭️  ${skipped(platform, "ios")}`}`);
+		console.log(
+			`🤖 Google Play: ${play ? describePlay(play) : `⏭️  ${skipped(platform, "ios")}`}`,
+		);
 	});
 
 // ---------------------------------------------------------------------------
@@ -320,7 +375,10 @@ const goLiveProgram = (options: {
 	Effect.gen(function* () {
 		const platform = Option.getOrUndefined(options.platform);
 		const ws = yield* loadStoreWorkspace(options.appDir);
-		const { versionString, versionCode } = yield* readVersions(options.appDir, ws);
+		const { versionString, versionCode } = yield* readVersions(
+			options.appDir,
+			ws,
+		);
 		const { ios, android } = storesFor(ws, platform);
 		console.log(`\n========== GO LIVE — v${versionString} ==========`);
 		if (!ios && !android) {
@@ -328,8 +386,12 @@ const goLiveProgram = (options: {
 			return;
 		}
 
-		const apple = ios ? yield* readAppleReleaseState({ ios, versionString }) : undefined;
-		const playQuery = android ? { android, ...(versionCode ? { versionCode } : {}) } : undefined;
+		const apple = ios
+			? yield* readAppleReleaseState({ ios, versionString })
+			: undefined;
+		const playQuery = android
+			? { android, ...(versionCode ? { versionCode } : {}) }
+			: undefined;
 		const play = playQuery
 			? yield* readPlayReleaseState({ ...playQuery, versionString })
 			: undefined;
@@ -369,7 +431,10 @@ const goLiveProgram = (options: {
 		}
 		if (releaseApple) {
 			const confirmed = yield* Effect.promise(() =>
-				confirmWrite({ yes: options.yes, what: `${versionString} live on the App Store` }),
+				confirmWrite({
+					yes: options.yes,
+					what: `${versionString} live on the App Store`,
+				}),
 			);
 			if (!confirmed) {
 				console.log("aborted — nothing released.");
@@ -382,7 +447,9 @@ const goLiveProgram = (options: {
 		}
 
 		if (!options.wait) {
-			console.log("\n--no-wait — not waiting for the stores to report it live.");
+			console.log(
+				"\n--no-wait — not waiting for the stores to report it live.",
+			);
 			return;
 		}
 		console.log(`\nwaiting up to ${options.waitMinutes} min until it's live …`);
@@ -417,7 +484,8 @@ export const reviewCommands = (guarded: (program: Program) => Program) => [
 			rollout: Flag.Finite("rollout").pipe(
 				Flag.filter(
 					(n) => n > 0 && n <= 1,
-					() => "--rollout needs a fraction of users above 0 and at most 1, e.g. 0.2",
+					() =>
+						"--rollout needs a fraction of users above 0 and at most 1, e.g. 0.2",
 				),
 				Flag.withDescription(
 					"Play: a staged rollout to this fraction of users (default: everyone)",
@@ -442,7 +510,11 @@ export const reviewCommands = (guarded: (program: Program) => Program) => [
 			),
 		},
 		(args) => guarded(statusProgram(args)),
-	).pipe(Command.withDescription("Where the app's version stands with review and release")),
+	).pipe(
+		Command.withDescription(
+			"Where the app's version stands with review and release",
+		),
+	),
 	Command.make(
 		"go-live",
 		{
@@ -451,7 +523,9 @@ export const reviewCommands = (guarded: (program: Program) => Program) => [
 			yes: yesFlag,
 			platform: platformFlag,
 			wait: Flag.Boolean("wait").pipe(
-				Flag.withDescription("Wait until the stores report it live (--no-wait to skip)"),
+				Flag.withDescription(
+					"Wait until the stores report it live (--no-wait to skip)",
+				),
 				Flag.withDefault(true),
 			),
 			waitMinutes: Flag.Finite("wait-minutes").pipe(

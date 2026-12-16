@@ -10,7 +10,11 @@ npm install @billie-coop/space-elevator effect
 
 ```ts
 import { Effect } from "effect";
-import { loadStoreWorkspace, PlayClient, StoreManagerLive } from "@billie-coop/space-elevator";
+import {
+	loadStoreWorkspace,
+	PlayClient,
+	StoreManagerLive,
+} from "@billie-coop/space-elevator";
 
 const program = Effect.gen(function* () {
 	const ws = yield* loadStoreWorkspace("path/to/app");
@@ -77,12 +81,15 @@ import {
 	waitUntilLive,
 } from "@billie-coop/space-elevator";
 
-class NotReady extends Data.TaggedError("NotReady")<{ readonly message: string }> {}
+class NotReady extends Data.TaggedError("NotReady")<{
+	readonly message: string;
+}> {}
 
 const goLive = (appDir: string, versionString: string) =>
 	Effect.gen(function* () {
 		const { ios, android } = yield* loadStoreWorkspace(appDir);
-		if (!ios || !android) return yield* new NotReady({ message: "this app needs both stores" });
+		if (!ios || !android)
+			return yield* new NotReady({ message: "this app needs both stores" });
 
 		const apple = yield* readAppleReleaseState({ ios, versionString });
 		const play = yield* readPlayReleaseState({ android, versionString });
@@ -96,7 +103,9 @@ const goLive = (appDir: string, versionString: string) =>
 
 		yield* releaseApprovedAppleVersion({ ios, versionString });
 		if (play.status === "approved") {
-			console.log("Now press Publish changes in Play Console (Publishing overview).");
+			console.log(
+				"Now press Publish changes in Play Console (Publishing overview).",
+			);
 		}
 		yield* waitUntilLive({
 			versionString,
@@ -108,7 +117,9 @@ const goLive = (appDir: string, versionString: string) =>
 		console.log(`${versionString} is live on both stores.`);
 	});
 
-Effect.runPromise(goLive("path/to/app", "1.2.0").pipe(Effect.provide(StoreManagerLive)));
+Effect.runPromise(
+	goLive("path/to/app", "1.2.0").pipe(Effect.provide(StoreManagerLive)),
+);
 ```
 
 Add a `--dry-run` that stops after the two reads, since they send nothing.
@@ -127,7 +138,9 @@ Every operation is an Effect with typed errors, so a failure says what went wron
 
 ```ts
 const safe = program.pipe(
-	Effect.catchTag("StoreApiError", (e) => Effect.logError(`${e.store} ${e.status}: ${e.body}`)),
+	Effect.catchTag("StoreApiError", (e) =>
+		Effect.logError(`${e.store} ${e.status}: ${e.body}`),
+	),
 );
 ```
 

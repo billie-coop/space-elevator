@@ -10,11 +10,14 @@ export const expectJson = (args: {
 }): Effect.Effect<unknown, StoreApiError> => {
 	const { store, url, res } = args;
 	if (res.status < 200 || res.status >= 300) {
-		return Effect.fail(new StoreApiError({ store, status: res.status, url, body: res.body }));
+		return Effect.fail(
+			new StoreApiError({ store, status: res.status, url, body: res.body }),
+		);
 	}
 	return Effect.try({
 		try: () => JSON.parse(res.body) as unknown,
-		catch: () => new StoreApiError({ store, status: res.status, url, body: res.body }),
+		catch: () =>
+			new StoreApiError({ store, status: res.status, url, body: res.body }),
 	});
 };
 
@@ -27,7 +30,9 @@ export const decodeJson = <A, I>(args: {
 }): Effect.Effect<A, StoreApiError> => {
 	const { store, url, res } = args;
 	if (res.status < 200 || res.status >= 300) {
-		return Effect.fail(new StoreApiError({ store, status: res.status, url, body: res.body }));
+		return Effect.fail(
+			new StoreApiError({ store, status: res.status, url, body: res.body }),
+		);
 	}
 	return Schema.decodeEffect(Schema.fromJsonString(args.schema))(res.body).pipe(
 		Effect.mapError(

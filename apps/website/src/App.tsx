@@ -67,10 +67,16 @@ function NavBar({ route }: { route: Route }) {
 					<span>by Billie co-op</span>
 				</a>
 				<nav aria-label="Main navigation" className="site-nav">
-					<a href="#overview" aria-current={route.page === undefined ? "page" : undefined}>
+					<a
+						href="#overview"
+						aria-current={route.page === undefined ? "page" : undefined}
+					>
 						Overview
 					</a>
-					<a href="#getting-started" aria-current={route.page ? "page" : undefined}>
+					<a
+						href="#getting-started"
+						aria-current={route.page ? "page" : undefined}
+					>
 						Docs
 					</a>
 					<a href="api/index.html">API</a>
@@ -91,7 +97,10 @@ function Footer() {
 			</p>
 			<nav aria-label="Billie co-op projects">
 				<a href="https://billie-coop.github.io/charlotte/">charlotte</a>
-				<a href="https://billie-coop.github.io/space-elevator/" aria-current="true">
+				<a
+					href="https://billie-coop.github.io/space-elevator/"
+					aria-current="true"
+				>
 					space-elevator
 				</a>
 				<a href="https://billie-coop.github.io/serenity-now/">serenity-now</a>
@@ -119,8 +128,16 @@ export function App() {
 				Skip to content
 			</button>
 			<NavBar route={route} />
-			<main id="main-content" className="site-container site-main" tabIndex={-1}>
-				{route.page ? <DocView pageId={route.page} section={route.section} /> : <Overview />}
+			<main
+				id="main-content"
+				className="site-container site-main"
+				tabIndex={-1}
+			>
+				{route.page ? (
+					<DocView pageId={route.page} section={route.section} />
+				) : (
+					<Overview />
+				)}
 			</main>
 			<Footer />
 		</div>

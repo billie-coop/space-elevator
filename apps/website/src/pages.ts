@@ -22,4 +22,5 @@ export const DOC_PAGES: ReadonlyArray<DocPage> = [
 	{ id: "library", title: "Library", markdown: library },
 ];
 
-export const findPage = (id: string): DocPage | undefined => DOC_PAGES.find((p) => p.id === id);
+export const findPage = (id: string): DocPage | undefined =>
+	DOC_PAGES.find((p) => p.id === id);

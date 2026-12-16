@@ -34,7 +34,13 @@ import {
 	probeSaBucketAccess,
 } from "./ops/play-reports";
 import { pullWorkspace } from "./ops/pull";
-import { applyApple, applyPlay, planApple, planPlay, previewOf } from "./ops/push";
+import {
+	applyApple,
+	applyPlay,
+	planApple,
+	planPlay,
+	previewOf,
+} from "./ops/push";
 import {
 	previewReleaseApple,
 	readExpoAndroidVersionCode,
@@ -42,8 +48,16 @@ import {
 	releaseApple,
 	releaseGoogle,
 } from "./ops/release";
-import { listAppleReviews, type Review, sortNewestFirst, summarize } from "./ops/reviews";
-import { inspectAppleScreenshots, inspectPlayImages } from "./ops/screenshots-live";
+import {
+	listAppleReviews,
+	type Review,
+	sortNewestFirst,
+	summarize,
+} from "./ops/reviews";
+import {
+	inspectAppleScreenshots,
+	inspectPlayImages,
+} from "./ops/screenshots-live";
 import {
 	findEditableVersion,
 	planAppleScreenshots,
@@ -65,12 +79,15 @@ import type { StoreWorkspace } from "./schema/store-config";
  * releases it once approved.
  */
 
-const stars = (n: number): string => "★".repeat(n) + "☆".repeat(Math.max(0, 5 - n));
+const stars = (n: number): string =>
+	"★".repeat(n) + "☆".repeat(Math.max(0, 5 - n));
 
 type Program = Effect.Effect<void, unknown, AscClient | PlayClient>;
 
 const appDirArg = Argument.String("app-dir").pipe(
-	Argument.withDescription("The app folder that holds stores/ (default: the current folder)"),
+	Argument.withDescription(
+		"The app folder that holds stores/ (default: the current folder)",
+	),
 	Argument.withDefault("."),
 );
 const dryRunFlag = Flag.Boolean("dry-run").pipe(
@@ -113,9 +130,12 @@ const pullProgram = (appDir: string): Program =>
 		if (!apple) console.log("⏭️  Apple creds absent — skipping");
 		if (!android) console.log("⏭️  Play creds absent — skipping");
 		const result = yield* pullWorkspace(appDir, { apple, android });
-		if (result.ios) console.log(`✅ ios:     ${Object.keys(result.ios.locales).join(", ")}`);
+		if (result.ios)
+			console.log(`✅ ios:     ${Object.keys(result.ios.locales).join(", ")}`);
 		if (result.android)
-			console.log(`✅ android: ${Object.keys(result.android.locales).join(", ")}`);
+			console.log(
+				`✅ android: ${Object.keys(result.android.locales).join(", ")}`,
+			);
 		console.log("→ done. `git diff` to see live vs local.");
 	});
 
@@ -129,15 +149,18 @@ const pushProgram = (args: {
 		const ws = yield* loadStoreWorkspace(appDir);
 		console.log(`\n========== STORE PUSH — ${appDir}/stores ==========`);
 
-		const apple = hasAppleCreds() && ws.ios ? yield* planApple(ws.ios) : undefined;
-		const play = hasGoogleCreds() && ws.android ? yield* planPlay(ws.android) : undefined;
+		const apple =
+			hasAppleCreds() && ws.ios ? yield* planApple(ws.ios) : undefined;
+		const play =
+			hasGoogleCreds() && ws.android ? yield* planPlay(ws.android) : undefined;
 
 		if (apple) {
 			console.log(`\n🍎 App Store version ${apple.versionString} (editable)`);
 			if (apple.changes.length === 0) console.log("   — already up to date —");
 			for (const c of apple.changes) console.log(showChange(c));
 			const { newLocales } = previewOf(apple);
-			if (newLocales.length) console.log(`   + new locale(s): ${newLocales.join(", ")}`);
+			if (newLocales.length)
+				console.log(`   + new locale(s): ${newLocales.join(", ")}`);
 		} else console.log("\n🍎 Apple: ⏭️  creds/ios config absent");
 
 		if (play) {
@@ -169,7 +192,8 @@ const pushProgram = (args: {
 			console.log(
 				`\n🍎 pushed ${[...r.locales, ...r.fields].join(", ")} → version ${r.versionString}`,
 			);
-			for (const c of r.created) console.log(`   created ${c.resource} ${c.locale} (${c.id})`);
+			for (const c of r.created)
+				console.log(`   created ${c.resource} ${c.locale} (${c.id})`);
 			console.log("   → next: `space-elevator submit-review`");
 		}
 		if (play) {
@@ -191,7 +215,8 @@ const screenshotsProgram = (appDir: string): Program =>
 			const sets = yield* inspectAppleScreenshots(ws.ios.appId);
 			console.log("Apple:");
 			if (!sets.length) console.log("   — none —");
-			for (const s of sets) console.log(`   ${s.displayType.padEnd(28)} ${s.count}`);
+			for (const s of sets)
+				console.log(`   ${s.displayType.padEnd(28)} ${s.count}`);
 		} else console.log("Apple: ⏭️  creds/appId absent");
 		if (hasGoogleCreds() && ws.android?.packageName) {
 			const imgs = yield* inspectPlayImages(ws.android.packageName);
@@ -210,7 +235,10 @@ const uploadProgram = (args: {
 		const ws = yield* loadStoreWorkspace(appDir);
 		console.log(`\n========== SCREENSHOT UPLOAD — ${appDir} ==========`);
 
-		const appleVersion = hasAppleCreds() && ws.ios ? yield* findEditableVersion(ws.ios) : undefined;
+		const appleVersion =
+			hasAppleCreds() && ws.ios
+				? yield* findEditableVersion(ws.ios)
+				: undefined;
 		const ios =
 			ws.ios && appleVersion
 				? yield* planAppleScreenshots({
@@ -236,14 +264,18 @@ const uploadProgram = (args: {
 					})
 				: [];
 
-		console.log(`\n🍎 Apple${appleVersion ? ` — version ${appleVersion.versionString}` : ""}`);
+		console.log(
+			`\n🍎 Apple${appleVersion ? ` — version ${appleVersion.versionString}` : ""}`,
+		);
 		printScreenshotPlan(ios);
 		console.log("\n🤖 Play");
 		printScreenshotPlan(android);
 
 		const changed = [...ios, ...android].filter((p) => p.status === "upload");
 		if (ios.length + android.length === 0) {
-			console.log("\nNothing to upload. Generate assets first, or point `screenshots` at them.");
+			console.log(
+				"\nNothing to upload. Generate assets first, or point `screenshots` at them.",
+			);
 			return;
 		}
 		if (changed.length === 0) {
@@ -285,7 +317,9 @@ const uploadProgram = (args: {
 				}),
 			);
 		}
-		console.log("\n→ `space-elevator screenshots` to see what the stores now hold.");
+		console.log(
+			"\n→ `space-elevator screenshots` to see what the stores now hold.",
+		);
 	});
 
 const statsProgram = (appDir: string): Program =>
@@ -293,7 +327,10 @@ const statsProgram = (appDir: string): Program =>
 		const ws = yield* loadStoreWorkspace(appDir);
 		console.log("\n========== STORE STATS ==========");
 
-		const apple = hasAppleCreds() && ws.ios?.appId ? yield* listAppleReviews(ws.ios.appId) : [];
+		const apple =
+			hasAppleCreds() && ws.ios?.appId
+				? yield* listAppleReviews(ws.ios.appId)
+				: [];
 		if (apple.length) {
 			const s = summarize(apple);
 			console.log(
@@ -309,7 +346,11 @@ const statsProgram = (appDir: string): Program =>
 			console.log(
 				`   (reports auth: ${source === "service-account" ? "service account ✅" : "gcloud ADC"})`,
 			);
-			const ratings = yield* getPlayRatings({ bucket, packageName: ws.android.packageName, token });
+			const ratings = yield* getPlayRatings({
+				bucket,
+				packageName: ws.android.packageName,
+				token,
+			});
 			if (ratings) {
 				console.log(
 					`🤖 Play lifetime rating (ALL ratings): ${fixed(ratings.lifetimeAverage, 2)}★ as of ${ratings.asOf}`,
@@ -321,9 +362,15 @@ const statsProgram = (appDir: string): Program =>
 					);
 				}
 			}
-			play = yield* getPlayReviewHistory({ bucket, packageName: ws.android.packageName, token });
+			play = yield* getPlayReviewHistory({
+				bucket,
+				packageName: ws.android.packageName,
+				token,
+			});
 			const ps = summarize(play);
-			console.log(`🤖 Play text reviews (all-time): ${ps.count} · avg ${fixed(ps.average, 2)}★`);
+			console.log(
+				`🤖 Play text reviews (all-time): ${ps.count} · avg ${fixed(ps.average, 2)}★`,
+			);
 		} else
 			console.log(
 				"🤖 Play reports: set android.reportsBucket + run `gcloud auth application-default login`",
@@ -413,7 +460,10 @@ const releaseDryRun = (args: {
 		console.log("\n--dry-run — nothing written.");
 	});
 
-const releaseProgram = (args: { readonly appDir: string; readonly dryRun: boolean }): Program =>
+const releaseProgram = (args: {
+	readonly appDir: string;
+	readonly dryRun: boolean;
+}): Program =>
 	Effect.gen(function* () {
 		const { appDir } = args;
 		const ws = yield* loadStoreWorkspace(appDir);
@@ -423,7 +473,9 @@ const releaseProgram = (args: { readonly appDir: string; readonly dryRun: boolea
 			override: process.env.RELEASE_VERSION,
 		});
 		console.log(`\n========== STORE RELEASE — v${versionString} ==========`);
-		console.log("(stages the release up to the manual submit-for-review gate)\n");
+		console.log(
+			"(stages the release up to the manual submit-for-review gate)\n",
+		);
 		if (args.dryRun) return yield* releaseDryRun({ ws, versionString });
 
 		if (hasAppleCreds() && ws.ios) {
@@ -457,7 +509,10 @@ const releaseProgram = (args: { readonly appDir: string; readonly dryRun: boolea
 		if (hasGoogleCreds() && ws.android) {
 			const versionCode = yield* readExpoAndroidVersionCode(appDir);
 			printPlayReleaseNotes(
-				yield* releaseGoogle({ android: ws.android, ...(versionCode ? { versionCode } : {}) }),
+				yield* releaseGoogle({
+					android: ws.android,
+					...(versionCode ? { versionCode } : {}),
+				}),
 			);
 			console.log("   → next: `space-elevator submit-review`");
 		} else console.log("\n🤖 Play: ⏭️  creds/android config absent");
@@ -467,31 +522,59 @@ const releaseProgram = (args: { readonly appDir: string; readonly dryRun: boolea
 const guarded = (program: Program): Program =>
 	requireCreds.pipe(Effect.andThen(program), reportFailure);
 
-const appDirCommand = (name: string, description: string, run: (appDir: string) => Program) =>
-	Command.make(name, { appDir: appDirArg }, ({ appDir }) => guarded(run(appDir))).pipe(
-		Command.withDescription(description),
-	);
+const appDirCommand = (
+	name: string,
+	description: string,
+	run: (appDir: string) => Program,
+) =>
+	Command.make(name, { appDir: appDirArg }, ({ appDir }) =>
+		guarded(run(appDir)),
+	).pipe(Command.withDescription(description));
 
 const writeCommand = (
 	name: string,
 	description: string,
 	run: (args: { appDir: string; dryRun: boolean; yes: boolean }) => Program,
 ) =>
-	Command.make(name, { appDir: appDirArg, dryRun: dryRunFlag, yes: yesFlag }, (args) =>
-		guarded(run(args)),
+	Command.make(
+		name,
+		{ appDir: appDirArg, dryRun: dryRunFlag, yes: yesFlag },
+		(args) => guarded(run(args)),
 	).pipe(Command.withDescription(description));
 
 const cli = Command.make("space-elevator").pipe(
-	Command.withDescription("Keep App Store and Google Play listings in files, and ship releases"),
+	Command.withDescription(
+		"Keep App Store and Google Play listings in files, and ship releases",
+	),
 	Command.withSubcommands([
-		appDirCommand("fetch", "Check the credentials and list what each store has", fetchProgram),
-		appDirCommand("pull", "Overwrite stores/*/metadata.json with the live listings", pullProgram),
-		writeCommand("push", "Write the local listings to both stores, after a diff", pushProgram),
+		appDirCommand(
+			"fetch",
+			"Check the credentials and list what each store has",
+			fetchProgram,
+		),
+		appDirCommand(
+			"pull",
+			"Overwrite stores/*/metadata.json with the live listings",
+			pullProgram,
+		),
+		writeCommand(
+			"push",
+			"Write the local listings to both stores, after a diff",
+			pushProgram,
+		),
 		reviewsCommand,
 		replyCommand,
 		appsCommand,
-		appDirCommand("screenshots", "Count the live screenshots on each store", screenshotsProgram),
-		writeCommand("upload", "Upload the screenshots that differ from live", uploadProgram),
+		appDirCommand(
+			"screenshots",
+			"Count the live screenshots on each store",
+			screenshotsProgram,
+		),
+		writeCommand(
+			"upload",
+			"Upload the screenshots that differ from live",
+			uploadProgram,
+		),
 		appDirCommand("stats", "Ratings and review history", statsProgram),
 		Command.make("doctor", { appDir: appDirArg }, ({ appDir }) =>
 			reportFailure(doctorProgram(appDir)),
@@ -510,11 +593,15 @@ const cli = Command.make("space-elevator").pipe(
 				dryRun: dryRunFlag,
 				yes: yesFlag,
 				playListing: Flag.Boolean("play-listing").pipe(
-					Flag.withDescription("Push Play's listing (--no-play-listing to skip)"),
+					Flag.withDescription(
+						"Push Play's listing (--no-play-listing to skip)",
+					),
 					Flag.withDefault(true),
 				),
 				screenshots: Flag.Boolean("screenshots").pipe(
-					Flag.withDescription("Upload screenshots (--no-screenshots to leave them alone)"),
+					Flag.withDescription(
+						"Upload screenshots (--no-screenshots to leave them alone)",
+					),
 					Flag.withDefault(true),
 				),
 				waitMinutes: Flag.Finite("wait-minutes").pipe(
@@ -522,7 +609,9 @@ const cli = Command.make("space-elevator").pipe(
 						(n) => n > 0,
 						() => "--wait-minutes needs a positive number of minutes",
 					),
-					Flag.withDescription("How long to wait for App Store Connect to process the build"),
+					Flag.withDescription(
+						"How long to wait for App Store Connect to process the build",
+					),
 					Flag.withDefault(DEFAULT_WAIT_MINUTES),
 				),
 				platform: Flag.Literals("platform", PLATFORMS).pipe(

@@ -6,10 +6,12 @@ import { createPrivateKey, sign } from "node:crypto";
  * the token endpoint — that exchange lives in {@link ./GoogleAuth.ts}.
  */
 
-const b64url = (input: Buffer | string): string => Buffer.from(input).toString("base64url");
+const b64url = (input: Buffer | string): string =>
+	Buffer.from(input).toString("base64url");
 
 export const GOOGLE_TOKEN_URI = "https://oauth2.googleapis.com/token";
-export const ANDROID_PUBLISHER_SCOPE = "https://www.googleapis.com/auth/androidpublisher";
+export const ANDROID_PUBLISHER_SCOPE =
+	"https://www.googleapis.com/auth/androidpublisher";
 export const GOOGLE_MAX_TTL_SECONDS = 60 * 60;
 
 export interface GoogleJwtParams {
@@ -23,7 +25,10 @@ export interface GoogleJwtParams {
 }
 
 export const signGoogleJwt = (params: GoogleJwtParams): string => {
-	const ttl = Math.min(params.ttlSeconds ?? GOOGLE_MAX_TTL_SECONDS, GOOGLE_MAX_TTL_SECONDS);
+	const ttl = Math.min(
+		params.ttlSeconds ?? GOOGLE_MAX_TTL_SECONDS,
+		GOOGLE_MAX_TTL_SECONDS,
+	);
 	const header = { alg: "RS256", typ: "JWT" };
 	const payload = {
 		iss: params.clientEmail,

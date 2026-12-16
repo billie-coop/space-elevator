@@ -84,10 +84,11 @@ export const checkWhatsNewVersions = (args: {
 			whatsNew: l.whatsNew,
 		})),
 	];
-	const mismatches: Array<WhatsNewMismatch> = notes.flatMap(({ file, locale, whatsNew }) =>
-		[...new Set(whatsNew?.match(VERSION_PATTERN) ?? [])]
-			.filter((found) => found !== args.versionString)
-			.map((found) => ({ file, locale, found })),
+	const mismatches: Array<WhatsNewMismatch> = notes.flatMap(
+		({ file, locale, whatsNew }) =>
+			[...new Set(whatsNew?.match(VERSION_PATTERN) ?? [])]
+				.filter((found) => found !== args.versionString)
+				.map((found) => ({ file, locale, found })),
 	);
 	if (mismatches.length === 0) return Effect.void;
 	return Effect.fail(
@@ -96,7 +97,9 @@ export const checkWhatsNewVersions = (args: {
 			mismatches,
 			message:
 				`what's-new names a different version than the app (${args.versionString}):\n` +
-				mismatches.map((m) => `    ${m.file} ${m.locale}: ${m.found}`).join("\n") +
+				mismatches
+					.map((m) => `    ${m.file} ${m.locale}: ${m.found}`)
+					.join("\n") +
 				"\n  Update the release notes, or set RELEASE_VERSION if the app version is wrong.",
 		}),
 	);
@@ -148,7 +151,10 @@ export const waitForValidBuild = (args: {
 			const valid = builds.find((b) => b.processingState === "VALID");
 			if (valid) return valid;
 			const now = yield* Clock.currentTimeMillis;
-			yield* args.onPending({ builds, elapsed: Duration.millis(now - startedAt) });
+			yield* args.onPending({
+				builds,
+				elapsed: Duration.millis(now - startedAt),
+			});
 			return yield* new BuildPending();
 		});
 
@@ -157,7 +163,10 @@ export const waitForValidBuild = (args: {
 				schedule: Schedule.spaced(args.interval),
 				while: (e) => e._tag === "BuildPending",
 			}),
-			Effect.timeoutOrElse({ duration: args.timeout, orElse: () => Effect.fail(timedOut()) }),
+			Effect.timeoutOrElse({
+				duration: args.timeout,
+				orElse: () => Effect.fail(timedOut()),
+			}),
 			// The schedule never ends, so only the timeout stops the wait.
 			Effect.catchTag("BuildPending", () => Effect.fail(timedOut())),
 		);
@@ -215,8 +224,9 @@ export interface ShipPlan {
 	readonly play?: PlayShipPlan;
 }
 
-const sourcesOf = (plans: ReadonlyArray<ScreenshotSetPlan>): ReadonlyArray<ResolvedSource> =>
-	plans.map((p) => p.source);
+const sourcesOf = (
+	plans: ReadonlyArray<ScreenshotSetPlan>,
+): ReadonlyArray<ResolvedSource> => plans.map((p) => p.source);
 
 const planAppleShip = (args: {
 	readonly appDir: string;
@@ -241,7 +251,8 @@ const planAppleShip = (args: {
 		// fail; say which one is in the way instead of surfacing a bare 409.
 		const inFlight = versions.find(
 			(v) =>
-				v.id !== existing?.id && ASC_EDITABLE_STATES.includes(v.attributes.appStoreState ?? ""),
+				v.id !== existing?.id &&
+				ASC_EDITABLE_STATES.includes(v.attributes.appStoreState ?? ""),
 		);
 		if (inFlight) {
 			return yield* new StoreConfigError({
@@ -256,14 +267,25 @@ const planAppleShip = (args: {
 		// A new version is seeded from the live one (listing and screenshots), so
 		// that is the baseline the preview and the screenshot check compare against.
 		const seed =
-			versions.find((v) => v.attributes.appStoreState === "READY_FOR_SALE") ?? versions[0];
+			versions.find((v) => v.attributes.appStoreState === "READY_FOR_SALE") ??
+			versions[0];
 
 		const push = existing
-			? yield* planAppleForVersion({ ios, appId, versionId: existing.id, versionString })
+			? yield* planAppleForVersion({
+					ios,
+					appId,
+					versionId: existing.id,
+					versionString,
+				})
 			: undefined;
 		const listing = push
 			? previewOf(push)
-			: yield* previewAppleForNewVersion({ ios, appId, versionString, seedVersionId: seed?.id });
+			: yield* previewAppleForNewVersion({
+					ios,
+					appId,
+					versionString,
+					seedVersionId: seed?.id,
+				});
 
 		const screenshots = args.screenshots
 			? yield* planAppleScreenshots({
@@ -278,7 +300,9 @@ const planAppleShip = (args: {
 			: undefined;
 
 		const builds = yield* asc.findBuilds({ appId, versionString });
-		const attachedBuildId = existing ? yield* asc.getVersionBuildId(existing.id) : undefined;
+		const attachedBuildId = existing
+			? yield* asc.getVersionBuildId(existing.id)
+			: undefined;
 
 		return {
 			appId,
@@ -334,7 +358,11 @@ const planPlayShip = (args: {
 /** Everything `runShip` would do, without writing. Fails on stale what's-new before any request. */
 export const planShip = (
 	input: ShipInput,
-): Effect.Effect<ShipPlan, StoreError | WhatsNewVersionMismatch, AscClient | PlayClient> =>
+): Effect.Effect<
+	ShipPlan,
+	StoreError | WhatsNewVersionMismatch,
+	AscClient | PlayClient
+> =>
 	Effect.gen(function* () {
 		yield* checkWhatsNewVersions(input);
 		const apple = input.ios
@@ -381,7 +409,10 @@ export type ShipEvent =
 	| { readonly _tag: "AppleScreenshotSet"; readonly set: AppleSetResult }
 	| { readonly _tag: "PlayScreenshotsStart" }
 	| { readonly _tag: "PlayScreenshotSet"; readonly set: PlaySetProgress }
-	| { readonly _tag: "PlayScreenshots"; readonly result: PlayImagesUploadOutcome };
+	| {
+			readonly _tag: "PlayScreenshots";
+			readonly result: PlayImagesUploadOutcome;
+	  };
 
 export const runShip = (args: {
 	readonly plan: ShipPlan;
@@ -392,12 +423,18 @@ export const runShip = (args: {
 	/** The Android build's versionCode; release notes go only onto its release. */
 	readonly playVersionCode?: string;
 	readonly report: (event: ShipEvent) => Effect.Effect<void>;
-}): Effect.Effect<void, StoreError | BuildWaitTimeout, AscClient | PlayClient> =>
+}): Effect.Effect<
+	void,
+	StoreError | BuildWaitTimeout,
+	AscClient | PlayClient
+> =>
 	Effect.gen(function* () {
 		const { plan, report } = args;
 		const { versionString } = plan;
 
-		let appleVersion: { readonly id: string; readonly versionString: string } | undefined;
+		let appleVersion:
+			| { readonly id: string; readonly versionString: string }
+			| undefined;
 		if (plan.apple && args.ios) {
 			const { appId } = plan.apple;
 			const { version, created, renamedFrom } = yield* ensureReleaseVersion({
@@ -439,14 +476,21 @@ export const runShip = (args: {
 
 		if (plan.play && args.android) {
 			if (plan.play.push) {
-				yield* report({ _tag: "PlayListing", result: yield* applyPlay(plan.play.push) });
+				yield* report({
+					_tag: "PlayListing",
+					result: yield* applyPlay(plan.play.push),
+				});
 			}
 			const notes = yield* releaseGoogle({
 				android: args.android,
 				...(args.playVersionCode ? { versionCode: args.playVersionCode } : {}),
 			});
 			yield* report({ _tag: "PlayReleaseNotes", result: notes });
-			if (args.playVersionCode && notes.languages.length > 0 && !notes.committed) {
+			if (
+				args.playVersionCode &&
+				notes.languages.length > 0 &&
+				!notes.committed
+			) {
 				return yield* new StoreConfigError({
 					key: `versionCode ${args.playVersionCode}`,
 					message:
@@ -457,7 +501,10 @@ export const runShip = (args: {
 		}
 
 		if (appleVersion && args.ios && plan.apple?.screenshots?.length) {
-			yield* report({ _tag: "AppleScreenshotsStart", versionString: appleVersion.versionString });
+			yield* report({
+				_tag: "AppleScreenshotsStart",
+				versionString: appleVersion.versionString,
+			});
 			yield* uploadAppleScreenshots({
 				ios: args.ios,
 				sources: sourcesOf(plan.apple.screenshots),

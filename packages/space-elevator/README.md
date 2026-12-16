@@ -189,7 +189,11 @@ The package ships an agent skill, [`skills/space-elevator/SKILL.md`](./skills/sp
 
 ```ts
 import { Effect } from "effect";
-import { loadStoreWorkspace, PlayClient, StoreManagerLive } from "@billie-coop/space-elevator";
+import {
+	loadStoreWorkspace,
+	PlayClient,
+	StoreManagerLive,
+} from "@billie-coop/space-elevator";
 
 const program = Effect.gen(function* () {
 	const ws = yield* loadStoreWorkspace("path/to/app");
