@@ -12,7 +12,7 @@ name: Store plan
 
 on:
   pull_request:
-    paths: ['stores/**']
+    paths: ["stores/**"]
 
 jobs:
   plan:
@@ -46,7 +46,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to release (blank: read it from app.json)'
+        description: "Version to release (blank: read it from app.json)"
         required: false
 
 jobs:
