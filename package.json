@@ -33,7 +33,7 @@
 	},
 	"devDependencies": {
 		"@billie-coop/charlotte": "0.2.1",
-		"@billie-coop/serenity-now": "0.7.2",
+		"@billie-coop/serenity-now": "0.8.0",
 		"@effect/tsgo": "catalog:",
 		"@types/node": "catalog:",
 		"typescript": "catalog:",

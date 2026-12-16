@@ -11,7 +11,9 @@
 		"declaration": false,
 		"declarationMap": false,
 		"emitDeclarationOnly": false,
-		"plugins": []
+		"plugins": [],
+		"customConditions": ["@billie-coop/source"]
 	},
-	"include": ["src", "vite.config.ts"]
+	"include": ["src", "vite.config.ts"],
+	"references": [{ "path": "../../packages/space-elevator" }]
 }
