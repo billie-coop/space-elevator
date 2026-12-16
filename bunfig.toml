@@ -9,6 +9,8 @@ minimumReleaseAge = 1209600
 minimumReleaseAgeExcludes = [
 	# charlotte is our own release tool, so we take its releases the day they're out.
 	"@billie-coop/charlotte",
+	# serenity-now is our own tool too, like charlotte.
+	"@billie-coop/serenity-now",
 	"effect",
 	"@effect/platform-node",
 	"@effect/platform-node-shared",

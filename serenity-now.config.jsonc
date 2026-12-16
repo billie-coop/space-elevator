@@ -1,0 +1,15 @@
+{
+	// serenity-now keeps each workspace's package.json dependencies, tsconfig
+	// paths and references, and the root tsconfig.json's project list, in sync
+	// with the imports: run `bun run sync` after changing imports.
+	// https://billie-coop.github.io/serenity-now/
+	"workspaceTypes": {
+		// Published to npm. The exports point at vp pack's dist/, and name
+		// their sources with the @billie-coop/source condition.
+		"packages/*": { "type": "shared-package", "published": true },
+		// The docs site.
+		"apps/*": { "type": "app" },
+	},
+	"formatCommand": "vp fmt",
+	"syncCommand": "bun run sync",
+}
