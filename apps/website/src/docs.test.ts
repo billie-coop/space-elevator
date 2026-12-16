@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
+import * as library from "@billie-coop/space-elevator";
 import {
 	AppleListing,
 	AppleStoreConfig,
 	DEVICE_FAMILIES,
 	PlayListing,
 	PlayStoreConfig,
-} from "../../../packages/space-elevator/src/schema/store-config";
-import * as library from "../../../packages/space-elevator/src/index";
+} from "@billie-coop/space-elevator";
 import {
 	readSupportChart,
 	renderSupportChart,

@@ -32,7 +32,7 @@ Try the CLI without credentials: `node packages/space-elevator/dist/cli.js docto
 ## Conventions
 
 - Use Effect's own modules (Schema, Schedule, Duration, Clock, Config) over hand-written versions.
-- serenity-now (`serenity-now.config.jsonc`) owns each workspace's workspace dependencies, its tsconfig `paths` and `references`, and the root `tsconfig.json`'s project list. After changing imports between workspaces, or adding one, run `bun run sync` and commit what it changes rather than editing those by hand. It sees only imports by package name: the website's relative imports of `packages/space-elevator/src` (in `docs.test.ts`) are invisible to it.
+- serenity-now (`serenity-now.config.jsonc`) owns each workspace's workspace dependencies, its tsconfig `paths` and `references`, and the root `tsconfig.json`'s project list. After changing imports between workspaces, or adding one, run `bun run sync` and commit what it changes rather than editing those by hand. Import another workspace by package name: a relative import into it (`../../../packages/space-elevator/src/…`) stops sync. The website loads the package from source through the `@billie-coop/source` condition in its `vite.config.ts`; plain file reads (`new URL(…, import.meta.url)`, typedoc's config) are fine.
 - Tests are offline: they swap in `HttpClientTest` and use `TestClock` for anything timed. Import from `vite-plus/test`, not `vitest`.
 - `bunfig.toml` pins exact versions and only installs releases at least 14 days old. Effect (pinned at 4.1.6, like every Billie Co-op repo) is excepted, with the undici and ws versions it needs, and so is charlotte.
 - No secrets, real app ids or bundle ids in fixtures; use `com.example.*` and `example.com`.

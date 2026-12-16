@@ -6,7 +6,7 @@
       "name": "space-elevator-monorepo",
       "devDependencies": {
         "@billie-coop/charlotte": "0.2.1",
-        "@billie-coop/serenity-now": "0.7.2",
+        "@billie-coop/serenity-now": "0.8.0",
         "@effect/tsgo": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
@@ -17,6 +17,7 @@
       "name": "website",
       "version": "0.0.0",
       "dependencies": {
+        "@billie-coop/space-elevator": "workspace:*",
         "marked": "18.3.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -66,7 +67,7 @@
 
     "@billie-coop/charlotte": ["@billie-coop/charlotte@0.2.1", "", { "dependencies": { "@effect/platform-node": "4.1.6", "effect": "4.1.6" }, "bin": { "charlotte": "dist/cli.js", "charlotte-npm": "dist/npm-cli.js", "charlotte-github": "dist/github-cli.js" } }, "sha512-nGwYIg+YI6CBarAD8MhXtu1vvaPbhZY3dGsqj6/8g1XE7HwqQqyfXbOsfIlA+6NbUZKsDyCHzu0H3CHNDKV/ow=="],
 
-    "@billie-coop/serenity-now": ["@billie-coop/serenity-now@0.7.2", "", { "dependencies": { "effect": "4.1.6", "jsonc-parser": "3.3.1", "picomatch": "4.0.7", "typescript": "7.0.2" }, "bin": { "serenity-now": "dist/cli.js" } }, "sha512-tFxwaUdR9KuUrPeH9Lc9+NNZuQwTQ8Q81C9ogAZkjVLvtODpXusSALYL3oZHHtKDEfYrD45K8d9tOXNZBeQnwg=="],
+    "@billie-coop/serenity-now": ["@billie-coop/serenity-now@0.8.0", "", { "dependencies": { "effect": "4.1.6", "jsonc-parser": "3.3.1", "picomatch": "4.0.7", "typescript": "7.0.2" }, "bin": { "serenity-now": "dist/cli.js" } }, "sha512-gX0oqGuPt/qDXa0AvQlrsEe/9oLIeoALuMDEtECBbPN8D8OePjgwKSAbAPt75WNk9tmBdeooz0ZDP3LyNGpc5A=="],
 
     "@billie-coop/space-elevator": ["@billie-coop/space-elevator@workspace:packages/space-elevator"],
 
