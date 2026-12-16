@@ -126,8 +126,8 @@ export function Overview() {
           <h2>Where it stops</h2>
           <ul>
             <li>
-              Before Submit for Review. That stays a step you take in App Store Connect and Play
-              Console.
+              With managed publishing on Google Play, you still publish approved changes in Play
+              Console. <a href="#commands/go-live">go-live</a> waits for them to go live.
             </li>
             <li>It doesn't build, sign or upload builds.</li>
             <li>Mac App Store apps aren't supported yet.</li>

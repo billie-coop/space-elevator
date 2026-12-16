@@ -47,6 +47,7 @@ function ThemeToggle() {
         setTheme(nextTheme);
         try {
           localStorage.setItem('billie-coop-theme', nextTheme);
+          localStorage.setItem('tsd-theme', nextTheme);
         } catch {
           // Keep the switch working even when storage is unavailable.
         }
@@ -105,7 +106,7 @@ export function App() {
   const route = useRoute();
 
   return (
-    <div className="site-shell">
+    <div id="overview" className="site-shell">
       <button
         type="button"
         className="skip-link"

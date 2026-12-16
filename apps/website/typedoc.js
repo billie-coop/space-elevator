@@ -1,6 +1,12 @@
-// The API reference starts in the docs site's theme: dark unless the visitor
-// picked light there. TypeDoc's own Settings menu still changes it afterwards.
 (() => {
+  // TypeDoc emits the same relative link on the index and nested API pages.
+  for (const link of document.querySelectorAll(
+    '#tsd-toolbar-links a[href="../"], #tsd-sidebar-links a[href="../"]',
+  )) {
+    link.href = document.documentElement.dataset.base + '../#getting-started';
+  }
+
+  // Seed TypeDoc's Settings with the site theme on the first visit.
   try {
     if (localStorage.getItem('tsd-theme')) return;
     const theme = localStorage.getItem('billie-coop-theme') === 'light' ? 'light' : 'dark';
