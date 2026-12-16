@@ -1,34 +1,34 @@
 /* The API reference in the site's colors: Billie co-op neutrals, amber accent. */
 :root {
-  --light-color-background: #fff;
-  --light-color-background-secondary: #f5f7fa;
-  --light-color-accent: #d4d9e1;
-  --light-color-text: #20252d;
-  --light-color-text-aside: #485365;
-  --light-color-link: #924408;
-  --light-color-active-menu-item: #fff2cf;
+	--light-color-background: #fff;
+	--light-color-background-secondary: #f5f7fa;
+	--light-color-accent: #d4d9e1;
+	--light-color-text: #20252d;
+	--light-color-text-aside: #485365;
+	--light-color-link: #924408;
+	--light-color-active-menu-item: #fff2cf;
 
-  --dark-color-background: #191d24;
-  --dark-color-background-secondary: #252b34;
-  --dark-color-accent: #3b4350;
-  --dark-color-text: #f1f3f5;
-  --dark-color-text-aside: #a6adb8;
-  --dark-color-link: #fcd34d;
-  --dark-color-active-menu-item: #252b34;
+	--dark-color-background: #191d24;
+	--dark-color-background-secondary: #252b34;
+	--dark-color-accent: #3b4350;
+	--dark-color-text: #f1f3f5;
+	--dark-color-text-aside: #a6adb8;
+	--dark-color-link: #fcd34d;
+	--dark-color-active-menu-item: #252b34;
 }
 
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .tsd-navigation a.current,
 .tsd-page-navigation a.current {
-  color: var(--color-link);
-  border-radius: 6px;
+	color: var(--color-link);
+	border-radius: 6px;
 }
 
 .tsd-signature {
-  background: var(--color-background-secondary);
-  border-radius: 8px;
-  line-height: 1.6;
+	background: var(--color-background-secondary);
+	border-radius: 8px;
+	line-height: 1.6;
 }

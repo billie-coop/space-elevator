@@ -9,13 +9,13 @@ npm install @billie-coop/space-elevator effect
 ## A first program
 
 ```ts
-import { Effect } from 'effect';
-import { loadStoreWorkspace, PlayClient, StoreManagerLive } from '@billie-coop/space-elevator';
+import { Effect } from "effect";
+import { loadStoreWorkspace, PlayClient, StoreManagerLive } from "@billie-coop/space-elevator";
 
 const program = Effect.gen(function* () {
-  const ws = yield* loadStoreWorkspace('path/to/app');
-  const play = yield* PlayClient;
-  return yield* play.getListings(ws.android?.packageName ?? 'com.example.app');
+	const ws = yield* loadStoreWorkspace("path/to/app");
+	const play = yield* PlayClient;
+	return yield* play.getListings(ws.android?.packageName ?? "com.example.app");
 });
 
 Effect.runPromise(program.pipe(Effect.provide(StoreManagerLive)));
@@ -65,50 +65,50 @@ What each store allows:
 A script like the `go-live` command, that refuses unless both stores have approved the version, releases it on the App Store, and waits for Google Play:
 
 ```ts
-import { Data, Duration, Effect } from 'effect';
+import { Data, Duration, Effect } from "effect";
 import {
-  describeReleaseState,
-  loadStoreWorkspace,
-  passedReview,
-  readAppleReleaseState,
-  readPlayReleaseState,
-  releaseApprovedAppleVersion,
-  StoreManagerLive,
-  waitUntilLive,
-} from '@billie-coop/space-elevator';
+	describeReleaseState,
+	loadStoreWorkspace,
+	passedReview,
+	readAppleReleaseState,
+	readPlayReleaseState,
+	releaseApprovedAppleVersion,
+	StoreManagerLive,
+	waitUntilLive,
+} from "@billie-coop/space-elevator";
 
-class NotReady extends Data.TaggedError('NotReady')<{ readonly message: string }> {}
+class NotReady extends Data.TaggedError("NotReady")<{ readonly message: string }> {}
 
 const goLive = (appDir: string, versionString: string) =>
-  Effect.gen(function* () {
-    const { ios, android } = yield* loadStoreWorkspace(appDir);
-    if (!ios || !android) return yield* new NotReady({ message: 'this app needs both stores' });
+	Effect.gen(function* () {
+		const { ios, android } = yield* loadStoreWorkspace(appDir);
+		if (!ios || !android) return yield* new NotReady({ message: "this app needs both stores" });
 
-    const apple = yield* readAppleReleaseState({ ios, versionString });
-    const play = yield* readPlayReleaseState({ android, versionString });
-    console.log(`App Store: ${describeReleaseState(apple)}`);
-    console.log(`Google Play: ${describeReleaseState(play)}`);
-    if (!passedReview(apple.status) || !passedReview(play.status)) {
-      return yield* new NotReady({
-        message: `${versionString} hasn't passed review on both stores`,
-      });
-    }
+		const apple = yield* readAppleReleaseState({ ios, versionString });
+		const play = yield* readPlayReleaseState({ android, versionString });
+		console.log(`App Store: ${describeReleaseState(apple)}`);
+		console.log(`Google Play: ${describeReleaseState(play)}`);
+		if (!passedReview(apple.status) || !passedReview(play.status)) {
+			return yield* new NotReady({
+				message: `${versionString} hasn't passed review on both stores`,
+			});
+		}
 
-    yield* releaseApprovedAppleVersion({ ios, versionString });
-    if (play.status === 'approved') {
-      console.log('Now press Publish changes in Play Console (Publishing overview).');
-    }
-    yield* waitUntilLive({
-      versionString,
-      ios,
-      android: { android },
-      timeout: Duration.minutes(30),
-      interval: Duration.seconds(30),
-    });
-    console.log(`${versionString} is live on both stores.`);
-  });
+		yield* releaseApprovedAppleVersion({ ios, versionString });
+		if (play.status === "approved") {
+			console.log("Now press Publish changes in Play Console (Publishing overview).");
+		}
+		yield* waitUntilLive({
+			versionString,
+			ios,
+			android: { android },
+			timeout: Duration.minutes(30),
+			interval: Duration.seconds(30),
+		});
+		console.log(`${versionString} is live on both stores.`);
+	});
 
-Effect.runPromise(goLive('path/to/app', '1.2.0').pipe(Effect.provide(StoreManagerLive)));
+Effect.runPromise(goLive("path/to/app", "1.2.0").pipe(Effect.provide(StoreManagerLive)));
 ```
 
 Add a `--dry-run` that stops after the two reads, since they send nothing.
@@ -127,7 +127,7 @@ Every operation is an Effect with typed errors, so a failure says what went wron
 
 ```ts
 const safe = program.pipe(
-  Effect.catchTag('StoreApiError', (e) => Effect.logError(`${e.store} ${e.status}: ${e.body}`)),
+	Effect.catchTag("StoreApiError", (e) => Effect.logError(`${e.store} ${e.status}: ${e.body}`)),
 );
 ```
 

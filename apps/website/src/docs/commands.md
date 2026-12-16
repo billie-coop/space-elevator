@@ -187,25 +187,25 @@ With `--apple-id` or `--package`, the app folder isn't read, so a script can rea
 
 ```json
 {
-  "apple": { "status": "ok", "reviews": [] },
-  "play": {
-    "status": "failed",
-    "error": { "tag": "StoreApiError", "status": 404, "message": "HTTP 404" }
-  },
-  "playHistory": { "status": "skipped", "reason": "report files not requested" },
-  "reviews": [
-    {
-      "store": "apple",
-      "id": "00000000-0000-0000-0000-000000000000",
-      "rating": 2,
-      "title": "Crashes",
-      "body": "It crashed on launch",
-      "author": "sam",
-      "territory": "USA",
-      "createdAt": "2026-12-01T10:00:00-08:00",
-      "hasResponse": false
-    }
-  ]
+	"apple": { "status": "ok", "reviews": [] },
+	"play": {
+		"status": "failed",
+		"error": { "tag": "StoreApiError", "status": 404, "message": "HTTP 404" }
+	},
+	"playHistory": { "status": "skipped", "reason": "report files not requested" },
+	"reviews": [
+		{
+			"store": "apple",
+			"id": "00000000-0000-0000-0000-000000000000",
+			"rating": 2,
+			"title": "Crashes",
+			"body": "It crashed on launch",
+			"author": "sam",
+			"territory": "USA",
+			"createdAt": "2026-12-01T10:00:00-08:00",
+			"hasResponse": false
+		}
+	]
 }
 ```
 

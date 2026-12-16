@@ -22,20 +22,20 @@ The repo's [`examples/my-app`](https://github.com/billie-coop/space-elevator/tre
 
 ```json
 {
-  "bundleId": "com.example.myapp",
-  "primaryCategory": "PRODUCTIVITY",
-  "copyright": "2026 Example Co.",
-  "locales": {
-    "en-US": {
-      "name": "My App",
-      "subtitle": "Lists that keep up",
-      "description": "My App keeps your lists in step across your devices.",
-      "keywords": "lists,notes,tasks",
-      "whatsNew": "Version 1.0.0: first release.",
-      "supportUrl": "https://example.com/support",
-      "privacyPolicyUrl": "https://example.com/privacy"
-    }
-  }
+	"bundleId": "com.example.myapp",
+	"primaryCategory": "PRODUCTIVITY",
+	"copyright": "2026 Example Co.",
+	"locales": {
+		"en-US": {
+			"name": "My App",
+			"subtitle": "Lists that keep up",
+			"description": "My App keeps your lists in step across your devices.",
+			"keywords": "lists,notes,tasks",
+			"whatsNew": "Version 1.0.0: first release.",
+			"supportUrl": "https://example.com/support",
+			"privacyPolicyUrl": "https://example.com/privacy"
+		}
+	}
 }
 ```
 
@@ -73,18 +73,18 @@ A demo account password in `review` is a secret: keep it out of a public repo.
 
 ```json
 {
-  "packageName": "com.example.myapp",
-  "defaultLanguage": "en-US",
-  "contactEmail": "support@example.com",
-  "contactWebsite": "https://example.com",
-  "locales": {
-    "en-US": {
-      "title": "My App",
-      "shortDescription": "Lists that keep up across your devices.",
-      "fullDescription": "My App keeps your lists in step across your devices.",
-      "whatsNew": "Version 1.0.0: first release."
-    }
-  }
+	"packageName": "com.example.myapp",
+	"defaultLanguage": "en-US",
+	"contactEmail": "support@example.com",
+	"contactWebsite": "https://example.com",
+	"locales": {
+		"en-US": {
+			"title": "My App",
+			"shortDescription": "Lists that keep up across your devices.",
+			"fullDescription": "My App keeps your lists in step across your devices.",
+			"whatsNew": "Version 1.0.0: first release."
+		}
+	}
 }
 ```
 
