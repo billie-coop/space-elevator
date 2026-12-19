@@ -471,6 +471,92 @@ export interface AscScreenshot {
 	readonly deliveryState?: string;
 }
 
+// --- App Asset Library (creative assets such as the search results asset) ---
+
+const AssetLibraryResponse = Schema.Struct({
+	data: Schema.Struct({ id: Schema.String }),
+});
+
+const StateDetails = Schema.optional(
+	Schema.NullOr(
+		Schema.Array(
+			Schema.Struct({
+				code: Schema.optional(Schema.NullOr(Schema.String)),
+				message: Schema.optional(Schema.NullOr(Schema.String)),
+			}),
+		),
+	),
+);
+
+const AssetLibraryImage = Schema.Struct({
+	id: Schema.String,
+	attributes: Schema.optional(
+		Schema.Struct({
+			referenceName: Schema.optional(Schema.NullOr(Schema.String)),
+			state: Schema.optional(Schema.NullOr(Schema.String)),
+			stateDetails: StateDetails,
+		}),
+	),
+});
+const AssetLibraryImageResponse = Schema.Struct({ data: AssetLibraryImage });
+const AssetLibraryImagesPage = Schema.Struct({
+	data: Schema.Array(AssetLibraryImage),
+	links: nextLink,
+});
+
+const Placement = Schema.Struct({
+	id: Schema.String,
+	attributes: Schema.optional(
+		Schema.Struct({
+			placementType: Schema.optional(Schema.NullOr(Schema.String)),
+			state: Schema.optional(Schema.NullOr(Schema.String)),
+		}),
+	),
+	relationships: Schema.optional(Schema.Struct({ image: toOne })),
+});
+const PlacementsPage = Schema.Struct({
+	data: Schema.Array(Placement),
+	included: Schema.optional(Schema.Array(AssetLibraryImage)),
+	links: nextLink,
+});
+
+export interface AscAssetLibraryImage {
+	readonly id: string;
+	/** Ours to set; space-elevator keeps the file's MD5 in it, since Apple keeps no checksum for these. */
+	readonly referenceName?: string;
+	/**
+	 * AWAITING_UPLOAD | UPLOAD_COMPLETE (processing) | PREPARE_FOR_SUBMISSION
+	 * (processed, ready to place) | … through APPROVED | FAILED | REJECTED | ARCHIVED.
+	 */
+	readonly state?: string;
+	/** Why processing failed, when it did. */
+	readonly problems: ReadonlyArray<string>;
+}
+
+const toLibraryImage = (
+	image: Schema.Schema.Type<typeof AssetLibraryImage>,
+): AscAssetLibraryImage => {
+	const a = image.attributes;
+	return {
+		id: image.id,
+		...(a?.referenceName ? { referenceName: a.referenceName } : {}),
+		...(a?.state ? { state: a.state } : {}),
+		problems: (a?.stateDetails ?? []).map(
+			(d) => d.message ?? d.code ?? "unknown",
+		),
+	};
+};
+
+/** An asset placed on a surface, such as a version localization's search results slot. */
+export interface AscPlacement {
+	readonly id: string;
+	readonly placementType: string;
+	/** Follows the version through review: ASSET_PROCESSING, PARENT_PREPARE_FOR_SUBMISSION … PARENT_APPROVED. */
+	readonly state?: string;
+	/** The image it shows, when it shows an image. */
+	readonly image?: AscAssetLibraryImage;
+}
+
 const CustomerReview = Schema.Struct({
 	id: Schema.String,
 	attributes: Schema.Struct({
@@ -689,6 +775,47 @@ export class AscClient extends Context.Service<
 			readonly setId: string;
 			readonly screenshotIds: ReadonlyArray<string>;
 		}) => Effect.Effect<void, StoreError>;
+		/** The id of the app's asset library: one per app, holding every creative asset. */
+		readonly getAssetLibraryId: (
+			appId: string,
+		) => Effect.Effect<string, StoreError>;
+		/** The library's images whose reference name is exactly `referenceName`. */
+		readonly findAssetLibraryImages: (input: {
+			readonly libraryId: string;
+			readonly referenceName: string;
+		}) => Effect.Effect<ReadonlyArray<AscAssetLibraryImage>, StoreError>;
+		readonly getAssetLibraryImage: (
+			imageId: string,
+		) => Effect.Effect<AscAssetLibraryImage, StoreError>;
+		/**
+		 * Upload one image into the asset library: reserve, PUT the bytes where
+		 * Apple says, then commit with `uploaded` alone (asset library commits take
+		 * no checksum). Processing carries on after this returns.
+		 */
+		readonly uploadAssetLibraryImage: (input: {
+			readonly libraryId: string;
+			readonly category: "CREATIVE_ASSETS" | "APP_SCREENSHOTS_AND_PREVIEWS";
+			readonly fileName: string;
+			readonly referenceName: string;
+			readonly bytes: Uint8Array;
+		}) => Effect.Effect<string, StoreError>;
+		/** A version localization's placements of one type, with their images. */
+		readonly getPlacements: (input: {
+			readonly versionLocalizationId: string;
+			readonly placementType: string;
+		}) => Effect.Effect<ReadonlyArray<AscPlacement>, StoreError>;
+		/** Place a library image on a version localization. A placement can't be edited, only replaced. */
+		readonly createPlacement: (input: {
+			readonly versionLocalizationId: string;
+			readonly placementType: string;
+			/** From the reference data's `placementGroupId`s for the type, e.g. `DEFAULT_PROFILE`. */
+			readonly placementGroup: string;
+			readonly imageId: string;
+		}) => Effect.Effect<string, StoreError>;
+		/** Remove a placement; its image stays in the library. */
+		readonly deletePlacement: (
+			placementId: string,
+		) => Effect.Effect<void, StoreError>;
 		readonly getAgeRating: (
 			appInfoId: string,
 		) => Effect.Effect<AscAgeRating, StoreError>;
@@ -885,6 +1012,38 @@ export const AscClientLive = Layer.effect(
 				}
 				return pages;
 			});
+
+		/** PUT each byte range where a reservation says, with only its headers. */
+		const putParts = (
+			operations: ReadonlyArray<Schema.Schema.Type<typeof UploadOperation>>,
+			bytes: Uint8Array,
+		) =>
+			Effect.forEach(
+				operations,
+				(op) =>
+					Effect.gen(function* () {
+						const headers: Record<string, string> = {};
+						for (const h of op.requestHeaders ?? []) {
+							if (h.name && h.value != null) headers[h.name] = h.value;
+						}
+						// The upload URL is pre-signed and NOT an ASC API path — no bearer.
+						const res = yield* http.request({
+							method: op.method,
+							url: op.url,
+							headers,
+							body: bytes.subarray(op.offset, op.offset + op.length),
+						});
+						if (res.status < 200 || res.status >= 300) {
+							return yield* new StoreApiError({
+								store: "apple",
+								status: res.status,
+								url: op.url,
+								body: res.body,
+							});
+						}
+					}),
+				{ discard: true },
+			);
 
 		return {
 			listApps: getDecoded("/v1/apps", AppsResponse).pipe(
@@ -1367,28 +1526,10 @@ export const AscClientLive = Layer.effect(
 						ReservedAssetResponse,
 					);
 
-					const operations = reserved.data.attributes.uploadOperations ?? [];
-					for (const op of operations) {
-						const headers: Record<string, string> = {};
-						for (const h of op.requestHeaders ?? []) {
-							if (h.name && h.value != null) headers[h.name] = h.value;
-						}
-						// The upload URL is pre-signed and NOT an ASC API path — no bearer.
-						const res = yield* http.request({
-							method: op.method,
-							url: op.url,
-							headers,
-							body: bytes.subarray(op.offset, op.offset + op.length),
-						});
-						if (res.status < 200 || res.status >= 300) {
-							return yield* new StoreApiError({
-								store: "apple",
-								status: res.status,
-								url: op.url,
-								body: res.body,
-							});
-						}
-					}
+					yield* putParts(
+						reserved.data.attributes.uploadOperations ?? [],
+						bytes,
+					);
 
 					// Committing without the checksum leaves the asset in a failed state
 					// that the console shows as a broken image rather than an error.
@@ -1410,6 +1551,145 @@ export const AscClientLive = Layer.effect(
 					{
 						data: screenshotIds.map((id) => ({ type: "appScreenshots", id })),
 					},
+				),
+
+			getAssetLibraryId: (appId: string) =>
+				getDecoded(`/v1/apps/${appId}/assetLibrary`, AssetLibraryResponse).pipe(
+					Effect.map((r) => r.data.id),
+				),
+
+			findAssetLibraryImages: ({ libraryId, referenceName }) =>
+				getAllPages(
+					`/v1/appAssetLibraries/${libraryId}/images?filter[referenceName]=${encodeURIComponent(
+						referenceName,
+					)}&fields[appAssetLibraryImages]=referenceName,state,stateDetails&limit=200`,
+					AssetLibraryImagesPage,
+				).pipe(
+					Effect.map((pages) =>
+						pages
+							.flatMap((p) => p.data)
+							.map(toLibraryImage)
+							// The filter's matching rules aren't documented; only an exact name counts.
+							.filter((image) => image.referenceName === referenceName),
+					),
+				),
+
+			getAssetLibraryImage: (imageId: string) =>
+				getDecoded(
+					`/v1/appAssetLibraryImages/${imageId}?fields[appAssetLibraryImages]=referenceName,state,stateDetails`,
+					AssetLibraryImageResponse,
+				).pipe(Effect.map((r) => toLibraryImage(r.data))),
+
+			uploadAssetLibraryImage: ({
+				libraryId,
+				category,
+				fileName,
+				referenceName,
+				bytes,
+			}) =>
+				Effect.gen(function* () {
+					const reserved = yield* sendDecoded(
+						"POST",
+						"/v1/appAssetLibraryImages",
+						{
+							data: {
+								type: "appAssetLibraryImages",
+								attributes: {
+									category,
+									fileName,
+									fileSize: bytes.byteLength,
+									referenceName,
+								},
+								relationships: {
+									assetLibrary: {
+										data: { type: "appAssetLibraries", id: libraryId },
+									},
+								},
+							},
+						},
+						ReservedAssetResponse,
+					);
+					yield* putParts(
+						reserved.data.attributes.uploadOperations ?? [],
+						bytes,
+					);
+					// Apple checks the bytes against the reserved fileSize; there's no checksum to send.
+					yield* sendOk(
+						"PATCH",
+						`/v1/appAssetLibraryImages/${reserved.data.id}`,
+						{
+							data: {
+								type: "appAssetLibraryImages",
+								id: reserved.data.id,
+								attributes: { uploaded: true },
+							},
+						},
+					);
+					return reserved.data.id;
+				}),
+
+			getPlacements: ({ versionLocalizationId, placementType }) =>
+				getAllPages(
+					`/v1/appStoreVersionLocalizations/${versionLocalizationId}/placements?filter[placementType]=${placementType}&include=image&fields[appAssetLibraryImages]=referenceName,state,stateDetails&limit=50`,
+					PlacementsPage,
+				).pipe(
+					Effect.map((pages) => {
+						const images = new Map(
+							pages
+								.flatMap((p) => p.included ?? [])
+								.map((image) => [image.id, toLibraryImage(image)]),
+						);
+						return pages
+							.flatMap((p) => p.data)
+							.map((placement): AscPlacement => {
+								const imageId = placement.relationships?.image?.data?.id;
+								const image = imageId ? images.get(imageId) : undefined;
+								const state = placement.attributes?.state;
+								return {
+									id: placement.id,
+									placementType:
+										placement.attributes?.placementType ?? placementType,
+									...(state ? { state } : {}),
+									...(image ? { image } : {}),
+								};
+							});
+					}),
+				),
+
+			createPlacement: ({
+				versionLocalizationId,
+				placementType,
+				placementGroup,
+				imageId,
+			}) =>
+				sendDecoded(
+					"POST",
+					"/v1/appAssetLibraryPlacements",
+					{
+						data: {
+							type: "appAssetLibraryPlacements",
+							attributes: { placementType, placementGroup },
+							relationships: {
+								image: {
+									data: { type: "appAssetLibraryImages", id: imageId },
+								},
+								appStoreVersionLocalization: {
+									data: {
+										type: "appStoreVersionLocalizations",
+										id: versionLocalizationId,
+									},
+								},
+							},
+						},
+					},
+					CreatedResponse,
+				).pipe(Effect.map((created) => created.data.id)),
+
+			deletePlacement: (placementId: string) =>
+				sendOk(
+					"DELETE",
+					`/v1/appAssetLibraryPlacements/${placementId}`,
+					undefined,
 				),
 
 			getAgeRating: (appInfoId: string) =>

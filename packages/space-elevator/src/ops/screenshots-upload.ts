@@ -19,6 +19,7 @@ import {
 } from "../errors";
 import { resolveScreenshotFiles, screenshotDir } from "../schema/screenshots";
 import {
+	APPLE_PLACEMENT_FAMILIES,
 	type AppleStoreConfig,
 	DEVICE_FAMILIES,
 	type DeviceFamilyId,
@@ -26,6 +27,7 @@ import {
 	type PlayStoreConfig,
 	type ScreenshotSources,
 } from "../schema/store-config";
+import { planApplePlacement, syncApplePlacement } from "./asset-placements";
 import { ASC_EDITABLE_STATES, resolveAppId } from "./release";
 
 /**
@@ -43,6 +45,9 @@ import { ASC_EDITABLE_STATES, resolveAppId } from "./release";
  * order, is skipped: Apple keeps the MD5 each screenshot was committed with,
  * Play reports sha1/sha256 per image. On Apple, a set that differs changes image
  * by image (see {@link diffAppleSet}); a Play set is replaced whole.
+ *
+ * Apple's search results asset (`search-results`) isn't a screenshot set: it
+ * goes through the asset library, see `asset-placements.ts`.
  */
 
 /** One family's worth of images to upload, already resolved to real files. */
@@ -284,7 +289,11 @@ export const planAppleScreenshots = (args: {
 			add: source.files.length,
 		});
 		if (!args.versionId || args.sources.length === 0)
-			return args.sources.map(fresh);
+			return yield* Effect.forEach(args.sources, (source) =>
+				APPLE_PLACEMENT_FAMILIES.has(source.family)
+					? planApplePlacement({ localizationId: undefined, source })
+					: Effect.succeed(fresh(source)),
+			);
 
 		const asc = yield* AscClient;
 		const localizations = yield* asc.getVersionLocalizations(args.versionId);
@@ -296,6 +305,10 @@ export const planAppleScreenshots = (args: {
 		const plans: Array<ScreenshotSetPlan> = [];
 		for (const source of args.sources) {
 			const localizationId = byLocale.get(source.locale);
+			if (APPLE_PLACEMENT_FAMILIES.has(source.family)) {
+				plans.push(yield* planApplePlacement({ localizationId, source }));
+				continue;
+			}
 			if (!localizationId) {
 				plans.push(fresh(source));
 				continue;
@@ -419,6 +432,8 @@ export const uploadAppleScreenshots = (args: {
 	readonly onSet?: (set: AppleSetResult) => Effect.Effect<void>;
 	/** How long to wait out a set that is busy reordering. Tests shorten it. */
 	readonly busyRetry?: Schedule.Schedule<unknown>;
+	/** How long to wait for a new search results asset to process. Tests shorten it. */
+	readonly processingWait?: Schedule.Schedule<unknown>;
 }): Effect.Effect<AppleUploadResult, StoreError, AscClient> =>
 	Effect.gen(function* () {
 		const asc = yield* AscClient;
@@ -430,6 +445,12 @@ export const uploadAppleScreenshots = (args: {
 			localizations.map((l) => [l.attributes.locale, l.id]),
 		);
 		const setsOf = setsReader();
+		// Read only when a search results asset needs uploading, then once.
+		const libraryId = yield* Effect.cached(
+			Effect.gen(function* () {
+				return yield* asc.getAssetLibraryId(yield* resolveAppId(args.ios));
+			}),
+		);
 
 		const sets: Array<AppleSetResult> = [];
 		const done = (set: AppleSetResult) =>
@@ -447,6 +468,23 @@ export const uploadAppleScreenshots = (args: {
 			}
 
 			const displayType = DEVICE_FAMILIES[source.family].storeType;
+			if (APPLE_PLACEMENT_FAMILIES.has(source.family)) {
+				const result = yield* syncApplePlacement({
+					libraryId,
+					localizationId,
+					source,
+					...(args.processingWait
+						? { processingWait: args.processingWait }
+						: {}),
+				});
+				yield* done({
+					locale: source.locale,
+					family: source.family,
+					displayType,
+					...result,
+				});
+				continue;
+			}
 			const liveSet = (yield* setsOf(localizationId)).find(
 				(set) => set.displayType === displayType,
 			);

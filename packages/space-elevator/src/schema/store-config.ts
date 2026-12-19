@@ -224,13 +224,15 @@ export interface StoreWorkspace {
 
 /**
  * Canonical device families + the pixel sizes a store accepts for them, in
- * portrait; empty `sizes` means the store has no single fixed size.
- * `feature-graphic` is Play's 1024×500 banner, modeled as a family so it flows
- * the same way.
+ * portrait unless the slot is landscape; empty `sizes` means the store has no
+ * single fixed size. `feature-graphic` is Play's 1024×500 banner and
+ * `search-results` is Apple's 3840×2560 search results asset, each modeled as a
+ * family so it flows the same way.
  *
  * `storeType` is the identifier the store's own API uses: Apple's
- * `screenshotDisplayType` on an appScreenshotSet, Play's image type in the
- * `edits.images` path. Apple's enum is coarser than the device list — one
+ * `screenshotDisplayType` on an appScreenshotSet (or, for an
+ * {@link APPLE_PLACEMENT_FAMILIES} family, the asset library `placementType`),
+ * Play's image type in the `edits.images` path. Apple's enum is coarser than the device list — one
  * display type covers a size class, which is why 6.7" and 6.9" share
  * APP_IPHONE_67. Each Apple Watch display type takes either case size of its
  * generation (e.g. Ultra's 49 mm 410×502 or 422×514).
@@ -325,6 +327,15 @@ export const DEVICE_FAMILIES = {
 		],
 		storeType: "APP_WATCH_SERIES_3",
 	},
+	// The iOS 27 search results asset: one landscape image per locale that Search
+	// shows in place of the screenshots. It goes into the app's asset library and
+	// is placed on the version localization, so App Review sees it with the version.
+	"search-results": {
+		platform: "ios",
+		label: "Search results asset",
+		sizes: [{ width: 3840, height: 2560 }],
+		storeType: "APP_STORE_SEARCH_RESULTS_ASSET",
+	},
 	// Google Play (phone/tablet have no single fixed size → null)
 	phone: {
 		platform: "android",
@@ -355,3 +366,11 @@ export type DeviceFamilyId = keyof typeof DEVICE_FAMILIES;
 
 export const isDeviceFamilyId = (value: string): value is DeviceFamilyId =>
 	Object.hasOwn(DEVICE_FAMILIES, value);
+
+/**
+ * Apple families that upload through the App Asset Library as one creative
+ * asset placed on each version localization, rather than into a screenshot set.
+ */
+export const APPLE_PLACEMENT_FAMILIES: ReadonlySet<DeviceFamilyId> = new Set([
+	"search-results",
+]);

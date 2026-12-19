@@ -53,6 +53,8 @@ Image folders per locale and device, uploaded by `upload` when they differ from 
 | Chromebook screenshots                                | —                          | ❌                          |
 | Preview video                                         | ❌ app previews            | ✅ `video` (YouTube)        |
 | Feature graphic                                       | —                          | ✅ `feature-graphic` folder |
+| Search results asset (iOS 27)                         | ✅ `search-results` folder | —                           |
+| Product page header (iOS 27)                          | ❌                         | —                           |
 | App icon                                              | — comes from the build     | ❌                          |
 | TV banner                                             | —                          | ❌                          |
 | Custom product pages / custom store listings          | ❌                         | ❌                          |

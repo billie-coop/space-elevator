@@ -11,7 +11,7 @@ Use the browser only for what's under "What it doesn't cover" below.
 
 ## Find the app's setup
 
-- The files: `stores/ios/metadata.json` and `stores/android/metadata.json` in the app's folder. Screenshots go in `stores/{ios,android}/screenshots/<locale>/<device>/`, unless a `screenshots` map in `metadata.json` points elsewhere.
+- The files: `stores/ios/metadata.json` and `stores/android/metadata.json` in the app's folder. Screenshots go in `stores/{ios,android}/screenshots/<locale>/<device>/`, unless a `screenshots` map in `metadata.json` points elsewhere. The App Store search results asset (iOS 27, 3840 × 2560, one per locale) goes in `stores/ios/screenshots/<locale>/search-results/` and uploads with the screenshots; App Review sees it with the version.
 - How to run it: look for a script in the repo first, often named `store` in the app's `package.json`. It usually supplies the credentials (for example from a secrets manager) and runs `space-elevator`. Use the script rather than calling the binary with your own environment.
 - With no script, run `npx @billie-coop/space-elevator <command> <app-folder>`, with these set: `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_PRIVATE_KEY`, `GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL` and `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`. Never print them or put them in messages.
 

@@ -218,6 +218,27 @@ describe("Apple Watch families", () => {
 		]);
 	});
 
+	it("include the search results asset folder", async () => {
+		const appDir = await mkdtemp(join(tmpdir(), "space-elevator-search-"));
+		const dir = join(appDir, "stores/ios/screenshots/en-US/search-results");
+		await mkdir(dir, { recursive: true });
+		await writeFile(join(dir, "search-results.png"), "x");
+		const sources = await Effect.runPromise(
+			resolveSources({
+				appDir,
+				platform: "ios",
+				locales: ["en-US"],
+				configured: undefined,
+			}),
+		);
+		expect(sources.map((s) => [s.family, s.dir])).toEqual([
+			["search-results", dir],
+		]);
+		expect(DEVICE_FAMILIES["search-results"].storeType).toBe(
+			"APP_STORE_SEARCH_RESULTS_ASSET",
+		);
+	});
+
 	it("are not offered to Play", async () => {
 		const appDir = await mkdtemp(join(tmpdir(), "space-elevator-watch-play-"));
 		const dir = join(appDir, "stores/android/screenshots/en-US/watch-ultra");
