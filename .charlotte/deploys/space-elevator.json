@@ -15,12 +15,12 @@
 		},
 		"npm": {
 			"production": {
-				"version": "0.4.0",
-				"tag": "v0.4.0",
-				"commit": "a4ba0466890d00f469b220f6ef50cafdb193cff0",
-				"deployedAt": "2026-12-12T20:11:52.834Z",
+				"version": "0.5.0",
+				"tag": "v0.5.0",
+				"commit": "e0e2aa39446db5d7b92cc78b302cbf86552d827b",
+				"deployedAt": "2026-12-19T19:34:46.474Z",
 				"by": "stephenlaughton",
-				"run": "https://github.com/billie-coop/space-elevator/actions/runs/49020701792",
+				"run": "https://github.com/billie-coop/space-elevator/actions/runs/50530467980",
 				"rollback": false
 			}
 		}
