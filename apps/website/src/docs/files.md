@@ -119,6 +119,8 @@ stores/android/screenshots/en-US/phone/01-home.png
 stores/android/screenshots/en-US/feature-graphic/feature.png
 ```
 
+`search-results` holds the App Store's search results asset: the one landscape image iOS 27 shows in Search in place of your screenshots. It's one PNG or JPEG per locale, 3:2 with no alpha channel: 3840 × 2560 is best, and Apple takes down to 1920 × 1280. `upload` puts it in the app's asset library and places it on the version's localization, so App Review sees it with the version; there's nothing to submit separately. A locale with no `search-results` folder is left as it is.
+
 When your screenshot tool writes somewhere else, point at it with `screenshots` in `metadata.json`, by locale and device, as paths from the app folder:
 
 ```json
@@ -142,6 +144,7 @@ The device folder names:
 | `watch-series-7`  | App Store   | 396 × 484 or 352 × 430                                     |
 | `watch-series-4`  | App Store   | 368 × 448 or 324 × 394                                     |
 | `watch-series-3`  | App Store   | 312 × 390 or 272 × 340                                     |
+| `search-results`  | App Store   | 3840 × 2560 (landscape), one image                         |
 | `phone`           | Google Play | any                                                        |
 | `tablet-7`        | Google Play | any                                                        |
 | `tablet-10`       | Google Play | any                                                        |

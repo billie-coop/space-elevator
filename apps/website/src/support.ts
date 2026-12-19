@@ -137,6 +137,16 @@ export const SUPPORT: ReadonlyArray<Area> = [
 				apple: "none",
 				play: ["yes", "`feature-graphic` folder"],
 			},
+			{
+				name: "Search results asset (iOS 27)",
+				apple: ["yes", "`search-results` folder"],
+				play: "none",
+			},
+			{
+				name: "Product page header (iOS 27)",
+				apple: "no",
+				play: "none",
+			},
 			{ name: "App icon", apple: ["none", "comes from the build"], play: "no" },
 			{ name: "TV banner", apple: "none", play: "no" },
 			{

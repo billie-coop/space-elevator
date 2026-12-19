@@ -79,6 +79,8 @@ Image folders per locale and device, uploaded by `upload` when they differ from 
 | Chromebook screenshots                                | —                          | ❌                          |
 | Preview video                                         | ❌ app previews            | ✅ `video` (YouTube)        |
 | Feature graphic                                       | —                          | ✅ `feature-graphic` folder |
+| Search results asset (iOS 27)                         | ✅ `search-results` folder | —                           |
+| Product page header (iOS 27)                          | ❌                         | —                           |
 | App icon                                              | — comes from the build     | ❌                          |
 | TV banner                                             | —                          | ❌                          |
 | Custom product pages / custom store listings          | ❌                         | ❌                          |
@@ -178,6 +180,7 @@ my-app/
 - Field lengths are checked when the files load, so an over-long subtitle fails before anything is sent.
 - A field left out of the file is left alone on the store; push never deletes.
 - Screenshots upload in filename order. A `screenshots` map in `metadata.json` can point a locale and device at another folder.
+- `ios/screenshots/<locale>/search-results/` holds the App Store search results asset (iOS 27), one 3840 × 2560 image per locale. It goes through the app's asset library and is reviewed with the version.
 - The version comes from `app.json` (`expo.version`), or from a `build.zig.zon` named by `versionFile` in `stores/ios/metadata.json`. `RELEASE_VERSION` overrides both.
 - An app with only `stores/ios` (or only `stores/android`) skips the other store.
 

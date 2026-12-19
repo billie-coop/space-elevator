@@ -2,6 +2,10 @@ import { Effect } from "effect";
 import { AscClient } from "../clients/AscClient";
 import { PlayClient, type PlayImageCount } from "../clients/PlayClient";
 import type { StoreError } from "../errors";
+import {
+	APPLE_PLACEMENT_FAMILIES,
+	DEVICE_FAMILIES,
+} from "../schema/store-config";
 
 /** Live, on-store screenshot/graphic state (counts) — for drift + coverage checks. */
 
@@ -30,10 +34,28 @@ export const inspectAppleScreenshots = (
 		if (!loc) return [];
 
 		const sets = yield* asc.getScreenshotSets(loc.id);
-		return sets.map((s) => ({
-			displayType: s.displayType,
-			count: s.shots.length,
-		}));
+		const placements = yield* Effect.forEach(
+			[...APPLE_PLACEMENT_FAMILIES],
+			(family) =>
+				asc
+					.getPlacements({
+						versionLocalizationId: loc.id,
+						placementType: DEVICE_FAMILIES[family].storeType,
+					})
+					.pipe(
+						Effect.map((live) => ({
+							displayType: DEVICE_FAMILIES[family].storeType,
+							count: live.length,
+						})),
+					),
+		);
+		return [
+			...sets.map((s) => ({
+				displayType: s.displayType,
+				count: s.shots.length,
+			})),
+			...placements.filter((p) => p.count > 0),
+		];
 	});
 
 export const inspectPlayImages = (

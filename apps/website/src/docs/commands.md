@@ -71,7 +71,7 @@ A field left out of the file is left alone on the store: `push` never deletes.
 space-elevator upload [app-dir] [--dry-run] [--yes]
 ```
 
-Uploads screenshots from `stores/<platform>/screenshots/<locale>/<device>/`, in filename order. A set whose files already match the live set (by checksum, in the same order) is skipped. See [screenshots](#files/screenshots) for the folders and device names.
+Uploads screenshots from `stores/<platform>/screenshots/<locale>/<device>/`, in filename order. A set whose files already match the live set (by checksum, in the same order) is skipped. The search results asset (`search-results`) goes into the app's asset library and is placed on the version, and is skipped the same way when the live one is already that file. See [screenshots](#files/screenshots) for the folders and device names.
 
 On Google Play, don't save anything in Play Console while an upload runs, or Play discards the edit.
 
@@ -160,7 +160,7 @@ It exits non-zero if the wait runs out, naming the stores that weren't live yet.
 space-elevator screenshots [app-dir]
 ```
 
-Counts the live screenshots per display type on the App Store, and the images per type on Google Play.
+Counts the live screenshots per display type on the App Store (and the search results asset, when there is one), and the images per type on Google Play.
 
 ## reviews
 
